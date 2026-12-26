@@ -10,5 +10,5 @@
 // time, so the demo-only UI folds away and the seed generator — imported dynamically — never
 // lands in a self-hosted bundle.
 export const DEMO = import.meta.env.VITE_DEMO === '1'
-export const DEMO_SEEDED = 'cleangym_demo_v4'
+export const DEMO_SEEDED = 'cleangym_demo_v5'
 export const REPO = 'https://github.com/LuskasCarneiro/CleanGym'

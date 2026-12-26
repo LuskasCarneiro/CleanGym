@@ -885,7 +885,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
         {/* Monday, Sunday or Saturday (#1216): the Plan list, calendar grid and weekly totals follow it. */}
         <Row icon="calendar" iconTint="var(--orange)" title={t('Week starts on')}>
           <Segmented className="seg-inline"
-            options={[{ value: MONDAY, label: t('Monday') }, { value: SUNDAY, label: t('Sunday') }, { value: SATURDAY, label: t('Saturday') }]}
+            options={[{ value: SUNDAY, label: t('Sunday') }, { value: MONDAY, label: t('Monday') }, { value: SATURDAY, label: t('Saturday') }]}
             value={weekStartOf(S)} onChange={v => update(s => { s.weekStart = v })} />
         </Row>
       </Section>

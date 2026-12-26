@@ -232,7 +232,7 @@ export function activatePlan(s, planId, today = todayISO(), now = Date.now(), { 
  * Returns week/deload status for a plan on calendar date `iso`.
  * weekNum is 1-based starting from the calendar week of plan.startedOn.
  */
-export function planWeekInfo(plan, iso, weekStart = 1) {
+export function planWeekInfo(plan, iso, weekStart = 0) {
   if (!plan || !isISO(plan.startedOn) || !isISO(iso)) {
     return { weekNum: null, inPlan: false, isDeload: false, durationWeeks: plan?.durationWeeks || null }
   }

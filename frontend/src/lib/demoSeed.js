@@ -362,6 +362,7 @@ export function buildDemoState() {
   return {
     theme: 'light',
     accent: 'brand',
+    weekStart: 0,
     workoutView: 'list',
     defaultLocation: 'Fitness UP da Trofa',
     savedLocations: ['Fitness UP da Trofa', 'Home', 'Other Gym'],

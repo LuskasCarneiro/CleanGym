@@ -170,8 +170,8 @@ export function fmtDaysAgo(iso: ISODate, dayIso: ISODate = todayISO()): string {
 export const MONDAY = 1
 export const SUNDAY = 0
 export const SATURDAY = 6
-/** The profile's first weekday, defaulting to Monday for every state written before this. */
-export const weekStartOf = (S: Pick<State, 'weekStart'> | null | undefined): number => (S?.weekStart === SUNDAY || S?.weekStart === SATURDAY ? S.weekStart : MONDAY)
+/** The profile's first weekday, defaulting to Sunday (0). */
+export const weekStartOf = (S: Pick<State, 'weekStart'> | null | undefined): number => (S?.weekStart === MONDAY || S?.weekStart === SATURDAY ? S.weekStart : SUNDAY)
 /** getDay() indices in display order — [1..6,0] for a Monday start, [0..6] for a Sunday one. */
 export const weekOrder = (ws: number = MONDAY): number[] => Array.from({ length: 7 }, (_, i) => (ws + i) % 7)
 /** How many days a weekday sits past the start of its week. 0..6, so it doubles as a column. */

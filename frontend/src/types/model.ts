@@ -146,7 +146,7 @@ export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6
 /** The profile document (store/useStore.js DEF overlaid with what was saved). */
 export interface State {
   unit?: WeightUnit
-  /** First day of the week: 1 (Monday, the default) or 0 (Sunday). */
+  /** First day of the week: 0 (Sunday, the default), 1 (Monday), or 6 (Saturday). */
   weekStart?: number
   workouts: Workout[]
   routines: Routine[]

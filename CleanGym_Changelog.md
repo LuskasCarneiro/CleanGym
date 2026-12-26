@@ -72,5 +72,6 @@ All notable changes made since forking from **openGym v1.4.7**.
 - **Test hygiene**: Removed 21 orphaned Coach/Seasonal test files importing deleted modules and updated `export-csv.test.js` (`'openGym'` → `'CleanGym'`).
 - **README rewrite**: Replaced upstream openGym `README.md` with a CleanGym-specific README documenting CleanGym's UX changes, retained foundation (Docker/API, MCP, Health Connect, companion watches), quick-start commands, Android package ID, non-commercial/no-store distribution policy, upstream openGym credit, and Gym visual / AGPL v3 notices.
 - **Contributing, Security & GitHub templates**: Rewrote `CONTRIBUTING.md` (removed CLA, Discord, `website/`, and App Store/Play references; aligned with `AGENTS.md` and AGPL v3), updated `SECURITY.md`, `.github/pull_request_template.md`, and `.github/ISSUE_TEMPLATE/*` to point to `LuskasCarneiro/CleanGym`.
+- **Sunday as default first day of the week**: Changed default `weekStart` from Monday (`1`) to Sunday (`0`) in `format.ts` (`weekStartOf`), `useStore.js` (`DEF`), `plans.js` (`planWeekInfo`), `demoSeed.js` (bumped `DEMO_SEEDED` to `cleangym_demo_v5`), and reordered the `Week starts on` selector in `Settings.jsx` (Monday and Saturday remain selectable).
 
 
