@@ -71,5 +71,6 @@ All notable changes made since forking from **openGym v1.4.7**.
 - **Removed dead / no-op controls**: Removed unused `Layout` (`workoutView`), `Skip completed exercises`, `Next exercise when the rest ends`, `Start button`, `Preview before starting`, `Weigh in before workouts`, `Daily check-in`, global `How you train`, and removed-Home-card toggles from `Settings.jsx` and `settings-pages.js`; removed no-op `Layout` from `Workout.jsx`'s `⋯` menu; removed stale AI Coach copy from `Admin.jsx`.
 - **Test hygiene**: Removed 21 orphaned Coach/Seasonal test files importing deleted modules and updated `export-csv.test.js` (`'openGym'` → `'CleanGym'`).
 - **README rewrite**: Replaced upstream openGym `README.md` with a CleanGym-specific README documenting CleanGym's UX changes, retained foundation (Docker/API, MCP, Health Connect, companion watches), quick-start commands, Android package ID, non-commercial/no-store distribution policy, upstream openGym credit, and Gym visual / AGPL v3 notices.
+- **Contributing, Security & GitHub templates**: Rewrote `CONTRIBUTING.md` (removed CLA, Discord, `website/`, and App Store/Play references; aligned with `AGENTS.md` and AGPL v3), updated `SECURITY.md`, `.github/pull_request_template.md`, and `.github/ISSUE_TEMPLATE/*` to point to `LuskasCarneiro/CleanGym`.
 
 
