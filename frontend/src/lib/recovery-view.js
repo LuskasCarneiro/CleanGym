@@ -1,4 +1,4 @@
-import { FATIGUE_STATES, fatigueHalfLifeOf } from './recovery.ts'
+import { CNS_HALF_LIFE_MS, CNS_STATES, FATIGUE_STATES, fatigueHalfLifeOf } from './recovery.ts'
 import { dateLocale } from './i18n-core.ts'
 
 /**
@@ -22,6 +22,34 @@ export function fatigueStateOf(value) {
 export const FATIGUE_READY_BELOW = 0.25
 export const FATIGUE_RECOVERING_BELOW = 0.5
 
+// CNS-specific boundaries: central fatigue has higher push-through tolerance than local muscle
+// fatigue (< 35% Fresh, 35-65% Pushable, > 65% Taxed).
+export const CNS_FRESH_BELOW = 0.35
+export const CNS_PUSHABLE_BELOW = 0.65
+
+/** Select the consumer-facing state for separate systemic / CNS fatigue. */
+export function cnsStateOf(value) {
+  return value < CNS_FRESH_BELOW
+    ? CNS_STATES.FRESH
+    : value <= CNS_PUSHABLE_BELOW
+      ? CNS_STATES.PUSHABLE
+      : CNS_STATES.TAXED
+}
+
+/** Milliseconds until CNS fatigue drops below Taxed (>0.65) and below Pushable (>=0.35). */
+export function cnsRecoveryMs(value, halfLifeMs = CNS_HALF_LIFE_MS) {
+  const v = Number(value)
+  if (!Number.isFinite(v) || v <= CNS_FRESH_BELOW || !(halfLifeMs > 0)) {
+    return { toPushableMs: null, toFreshMs: null }
+  }
+  const v0 = -Math.log(1 - Math.min(v, 1 - 1e-9))
+  const msFor = target => {
+    if (v <= target) return null
+    return Math.max(0, halfLifeMs * Math.log2(v0 / -Math.log(1 - target)))
+  }
+  return { toPushableMs: msFor(CNS_PUSHABLE_BELOW), toFreshMs: msFor(CNS_FRESH_BELOW) }
+}
+
 /**
  * Milliseconds until a fatigued muscle drops back through the display bands,
  * assuming no new training. Exact, not simulated: after the last stimulus the
@@ -30,12 +58,13 @@ export const FATIGUE_RECOVERING_BELOW = 0.5
  *
  * @param {number} value Current fatigue value from fatigueOf(), in [0, 1).
  * @param {string} slug Drawable muscle slug (owns the half-life).
+ * @param {'regular'|'literature'} [model='regular'] Active fatigue model.
  * @returns {{toRecoveringMs: number|null, toReadyMs: number|null}} Null where already below the band.
  */
-export function fatigueRecoveryMs(value, slug) {
+export function fatigueRecoveryMs(value, slug, model = 'regular') {
   const v = Number(value)
   if (!Number.isFinite(v) || v <= FATIGUE_READY_BELOW) return { toRecoveringMs: null, toReadyMs: null }
-  const halfLife = fatigueHalfLifeOf(slug)
+  const halfLife = fatigueHalfLifeOf(slug, model)
   if (!(halfLife > 0)) return { toRecoveringMs: null, toReadyMs: null }
   const v0 = -Math.log(1 - Math.min(v, 1 - 1e-9))
   const msFor = target => {
@@ -70,10 +99,10 @@ export function fmtRecoveryIn(ms) {
  * @param {number} now Current time in milliseconds.
  * @returns {Array<{slug: string, ms: number, at: number, state: string}>}
  */
-export function recoveryEtas(fatigue, now) {
+export function recoveryEtas(fatigue, now, model = 'regular') {
   const out = []
   for (const [slug, value] of Object.entries(fatigue || {})) {
-    const { toReadyMs } = fatigueRecoveryMs(value, slug)
+    const { toReadyMs } = fatigueRecoveryMs(value, slug, model)
     if (toReadyMs == null || !(toReadyMs > 0)) continue
     out.push({ slug, ms: toReadyMs, at: now + toReadyMs, state: fatigueStateOf(value) })
   }

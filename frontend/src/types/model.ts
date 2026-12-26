@@ -165,6 +165,8 @@ export interface State {
   recapSeen?: string | null
   /** The one-rep-max formula picked in Settings (lib/onerm.ts formulaOf); unknown reads as Epley. */
   oneRmFormula?: string
+  /** Fatigue calculation model picked in Settings (lib/recovery.ts fatigueModelOf): 'regular' | 'literature'. */
+  fatigueModel?: string
   /** The progression rule for a reps exercise whose routine names none (lib/progression.ts profileRule). */
   progDefault?: string
   /** The default rest between sets, in seconds. */

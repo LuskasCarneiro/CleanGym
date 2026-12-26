@@ -5,7 +5,15 @@ import { isWarmupRow, dropsOf, isSideSet } from './workout-model.ts'
 import { estimate1RM, REP_CAP } from './onerm.ts'
 import { rirOf, HARD_RIR } from './effort.ts'
 import type { Entry, Millis, SetRow, Workout } from '../types/model.ts'
-import type { Exercise, FatigueEvent, FatigueOpts, MuscleWeights, SetRir } from '../types/library.ts'
+import type { CnsFatigueResult, CnsSessionContribution, Exercise, FatigueEvent, FatigueOpts, MuscleWeights, SetRir } from '../types/library.ts'
+
+export type FatigueModel = 'regular' | 'literature'
+export const FATIGUE_MODEL_DEFAULT: FatigueModel = 'regular'
+
+/** Read the profile's chosen fatigue calculation model, defaulting to 'regular' when unknown. */
+export function fatigueModelOf(S: { fatigueModel?: string } | null | undefined): FatigueModel {
+  return S?.fatigueModel === 'literature' ? 'literature' : 'regular'
+}
 
 // Fatigue stimulus in effective hard sets, not tonnage: hypertrophy dose-response
 // tracks sets near failure (~5-30 reps), while tonnage overweights heavy compounds
@@ -63,10 +71,39 @@ const FATIGUE_HL_BY_MUSCLE: Record<string, number> = {
   calves: FATIGUE_HL_48H, tibialis: FATIGUE_HL_24H,
 }
 
+// Literature approximation half-lives calibrated so time-to-Ready (~1.8 * halfLife after a full
+// session) aligns with empirical MVC/torque recovery windows: ~36h small/postural muscles
+// (including slow-twitch calves), ~50h torso/adductors, ~68h heavy lower-body & spinal erectors.
+const FATIGUE_HL_20H = 20 * 60 * 60 * 1000
+const FATIGUE_HL_28H = 28 * 60 * 60 * 1000
+const FATIGUE_HL_38H = 38 * 60 * 60 * 1000
+const FATIGUE_HL_LIT_BY_MUSCLE: Record<string, number> = {
+  trapezius: FATIGUE_HL_28H, deltoids: FATIGUE_HL_20H, 'front-delts': FATIGUE_HL_20H, 'side-delts': FATIGUE_HL_20H, 'rear-delts': FATIGUE_HL_20H,
+  chest: FATIGUE_HL_28H, lats: FATIGUE_HL_28H, 'upper-back': FATIGUE_HL_28H, serratus: FATIGUE_HL_20H,
+  biceps: FATIGUE_HL_20H, triceps: FATIGUE_HL_20H, forearm: FATIGUE_HL_20H,
+  abs: FATIGUE_HL_20H, obliques: FATIGUE_HL_20H, 'lower-back': FATIGUE_HL_38H,
+  gluteal: FATIGUE_HL_38H, quadriceps: FATIGUE_HL_38H, hamstring: FATIGUE_HL_38H,
+  adductors: FATIGUE_HL_28H, 'hip-flexors': FATIGUE_HL_20H,
+  calves: FATIGUE_HL_20H, tibialis: FATIGUE_HL_20H,
+}
+
 /** Exponential half-life for fatigue stimulus of one muscle. */
-export function fatigueHalfLifeOf(slug: string): number {
+export function fatigueHalfLifeOf(slug: string, model: FatigueModel = 'regular'): number {
+  if (model === 'literature') return FATIGUE_HL_LIT_BY_MUSCLE[slug] || FATIGUE_HL_28H
   return FATIGUE_HL_BY_MUSCLE[slug] || FATIGUE_HL_30H
 }
+
+/** Separate systemic / CNS fatigue constants (never mixed into per-muscle local fatigue). */
+export const CNS_HALF_LIFE_MS = 32 * 60 * 60 * 1000
+export const CNS_UNITS_PER_SESSION = 18
+export const CNS_NOVICE_WEEKLY_UNITS = 20
+export const CNS_RATIO_MIN = 0.6
+export const CNS_RATIO_MAX = 1.6
+export const CNS_STATES = Object.freeze({
+  FRESH: 'fresh',
+  PUSHABLE: 'pushable',
+  TAXED: 'taxed',
+})
 
 /** Period after training during which retained strength remains at full value. */
 export const STRENGTH_FULL_MS = 1209600000
@@ -220,21 +257,138 @@ function loadKgFor(ex: Exercise | Entry | null | undefined, entry: Entry | null 
   return bodyweightKgFor(workout, opts, loadUnit) + addedKg
 }
 
+// Literature nonlinear proximity-to-failure curve (Refalo/Helms et al.): failure (0 RIR) carries
+// ~2x the acute neuromuscular cost of 3 RIR, and easy sets taper cleanly to 0 past RIR 8 so
+// light warm-ups estimated from the top set contribute negligible fatigue.
+const LIT_RIR_CURVE: readonly [number, number][] = [
+  [0, 1.30],
+  [1, 1.00],
+  [2, 0.80],
+  [3, 0.65],
+  [4, 0.45],
+  [5, 0.25],
+  [6, 0.12],
+  [7, 0.05],
+  [8, 0.00],
+]
+
+// CNS-specific proximity-to-failure curve: slightly steeper jump at 0 RIR and faster drop-off
+// for submaximal sets (central drive is taxed primarily near failure or very high %1RM).
+const CNS_RIR_CURVE: readonly [number, number][] = [
+  [0, 1.35],
+  [1, 1.00],
+  [2, 0.72],
+  [3, 0.50],
+  [4, 0.30],
+  [5, 0.15],
+  [6, 0.06],
+  [7, 0.00],
+]
+
+function interpolateCurve(curve: readonly [number, number][], rir: number): number {
+  if (rir <= curve[0]![0]) return curve[0]![1]
+  const last = curve[curve.length - 1]!
+  if (rir >= last[0]) return last[1]
+  for (let i = 1; i < curve.length; i += 1) {
+    const [x0, y0] = curve[i - 1]!
+    const [x1, y1] = curve[i]!
+    if (rir <= x1) return y0 + (y1 - y0) * (rir - x0) / (x1 - x0)
+  }
+  return last[1]
+}
+
 /**
  * How much of a hard set a proximity-to-failure reading is worth. Logged effort
  * (`rir`/`rpe` via effort.js) always wins; otherwise the RIR is estimated against
- * the exercise's 90-day rolling best (see `estimateSetRir`). At or near failure a
- * set counts full, far from it no less than the floor: easy work still moves blood.
+ * the exercise's 90-day rolling best (see `estimateSetRir`).
  *
- * @param {number|null} rir Reps in reserve, or null when intensity is unknown.
- * @returns {number} Set weight in [0.3, 1].
+ * - `'regular'`: flat 1.0 for RIR <= 3, linear down to 0.3 at RIR >= 6, 1.0 when unknown.
+ * - `'literature'`: nonlinear curve (0->1.30, 1->1.00, 2->0.80, 3->0.65, ..., 8+->0.00), 0.85 when unknown.
  */
-export function rirWeightFor(rir: number | null | undefined): number {
+export function rirWeightFor(rir: number | null | undefined, model: FatigueModel = 'regular'): number {
+  if (model === 'literature') {
+    if (rir == null) return 0.85
+    return interpolateCurve(LIT_RIR_CURVE, rir)
+  }
   if (rir == null) return 1
   if (rir <= HARD_RIR) return 1
   if (rir >= 6) return FATIGUE_RIR_FLOOR_WEIGHT
   return 1 - (1 - FATIGUE_RIR_FLOOR_WEIGHT) * (rir - HARD_RIR) / (6 - HARD_RIR)
 }
+
+// Warm-up RIR estimation for the literature model: compares the warm-up load & reps against the
+// exercise's 1RM anchor (which includes the session's top set) using inverse Epley up to 30 reps,
+// so light warm-ups (e.g. 40kg x 15 vs 100kg 1RM) estimate RIR 10 -> 0.0, while a heavy last
+// warm-up (75kg x 5 vs 100kg 1RM) estimates RIR 5 -> ~0.25.
+function estimateWarmupRir(set: { w?: unknown; r?: unknown; unit?: unknown } | null | undefined, anchorKg: number | null | undefined, unit?: unknown): number | null {
+  const w = numeric(set?.w)
+  const r = numeric(set?.r)
+  if (!(anchorKg! > 0) || !(w! > 0) || !(r! >= 1) || r! > 30) return null
+  const wKg = kgOf(w, unit ?? set?.unit)
+  if (!(wKg > 0)) return null
+  const maxReps = 30 * (anchorKg! / wKg - 1)
+  return Math.min(10, Math.max(0, maxReps - r!))
+}
+
+const ZERO_FATIGUE_CATS = new Set(['stretching', 'mobility', 'rehab'])
+/**
+ * Category multiplier for the literature model. Calisthenics (pull-ups, dips, push-ups), strength,
+ * olympic, plyometrics, isometric, cardio and combat stay at 1.0; stretching/mobility/rehab score 0
+ * unless the lifter explicitly logged RIR/Failure.
+ */
+export function categoryFactorFor(ex: Exercise | Entry | null | undefined, hasLoggedEffort = false): number {
+  if (hasLoggedEffort) return 1
+  const cat = typeof (ex as Exercise)?.cat === 'string' ? (ex as Exercise).cat!.toLowerCase() : ''
+  if (!cat) return 1
+  if (ZERO_FATIGUE_CATS.has(cat)) return 0
+  if (cat === 'yoga') return 0.2
+  if (cat === 'pilates') return 0.4
+  return 1
+}
+
+const AXIAL_EQ = new Set(['barbell', 'olympic barbell', 'trap bar', 'ez barbell', 'kettlebell'])
+const SUPPORTED_EQ = new Set(['cable', 'leverage machine', 'smith machine', 'band', 'resistance band', 'sled machine'])
+const LOWER_AXIAL_MUSCLES = new Set(['lower-back', 'quadriceps', 'hamstring', 'gluteal'])
+
+/**
+ * Local-demand multiplier (Tier 2, literature model): heavy free-weight axial compounds carry a
+ * modest local/structural premium (1.15x), supported single-joint isolations a slight discount (0.90x).
+ */
+export function exerciseDemandOf(ex: Exercise | Entry | null | undefined, weights: MuscleWeights = musclesOf(ex)): number {
+  const eq = typeof (ex as Exercise)?.eq === 'string' ? (ex as Exercise).eq!.toLowerCase() : ''
+  const slugs = Object.keys(weights).filter(s => (weights[s] || 0) > 0)
+  const count = slugs.length
+  const hasLowerAxial = slugs.some(s => LOWER_AXIAL_MUSCLES.has(s))
+  const hasSpine = slugs.includes('lower-back')
+  if (AXIAL_EQ.has(eq) && ((hasLowerAxial && count >= 3) || count >= 4)) return 1.15
+  if (SUPPORTED_EQ.has(eq) && count <= 2 && !hasSpine) return 0.90
+  return 1
+}
+
+/**
+ * Systemic / CNS demand factor per exercise (separate from local muscle fatigue):
+ * heavy axial/olympic free-weight compounds (1.5) >> multi-joint compounds (1.0) >> isolations (0.35).
+ */
+export function exerciseCnsFactor(ex: Exercise | Entry | null | undefined, weights: MuscleWeights = musclesOf(ex)): number {
+  const eq = typeof (ex as Exercise)?.eq === 'string' ? (ex as Exercise).eq!.toLowerCase() : ''
+  const cat = typeof (ex as Exercise)?.cat === 'string' ? (ex as Exercise).cat!.toLowerCase() : ''
+  const slugs = Object.keys(weights).filter(s => (weights[s] || 0) > 0)
+  const count = slugs.length
+  const hasLowerAxial = slugs.some(s => LOWER_AXIAL_MUSCLES.has(s))
+  if (cat === 'olympic') return 1.5
+  if (AXIAL_EQ.has(eq) && ((hasLowerAxial && count >= 3) || count >= 4)) return 1.5
+  if (cat === 'plyometrics' || count >= 3 || (AXIAL_EQ.has(eq) && count >= 2) || (eq === 'sled machine' && count >= 2)) return 1.0
+  return 0.35
+}
+
+const isDropRow = (row: SetRow | null | undefined): boolean => !!(row as { isDrop?: unknown } | null | undefined)?.isDrop
+
+// Soft tail past 12 sets in the literature model: hypertrophy plateaus around 10-12 sets,
+// NOT fatigue, so junk volume continues adding recovery cost (diminished slightly, capped at 20).
+const softCapSessionSets = (s: number): number =>
+  s <= FATIGUE_MAX_SETS_PER_SESSION
+    ? s
+    : Math.min(20, FATIGUE_MAX_SETS_PER_SESSION + (s - FATIGUE_MAX_SETS_PER_SESSION) * 0.6)
 
 /**
  * Estimate a set's reps in reserve from a capacity anchor (Epley inverse, both in
@@ -269,14 +423,51 @@ export function estimateSetRir(set: { w?: unknown; r?: unknown; unit?: unknown }
 // scaled by its RIR weight: logged effort first, estimated RIR second, full credit
 // when intensity is unknowable (rings, load-less imports). Anchors come
 // from the 90-day window ending at this session, never from its future.
-function sessionEffSets(workout: Workout, anchors: Map<string, number> | undefined, opts: FatigueOpts = {}): MuscleWeights {
+function sessionEffSets(
+  workout: Workout,
+  anchors: Map<string, number> | undefined,
+  opts: FatigueOpts = {},
+  novelExercises: Set<string> | null = null,
+): MuscleWeights {
+  const model = opts.model === 'literature' ? 'literature' : 'regular'
   const sums = emptyMuscleMap(0)
-  const score = (row: SetRow, set: SetRow, entry: Entry, weights: MuscleWeights, requireDone = true) => {
+  const score = (row: SetRow, set: SetRow, entry: Entry, ex: Exercise | Entry | null | undefined, weights: MuscleWeights, requireDone = true, forceDrop = false) => {
     if (requireDone && row?.done !== true) return
-    const resolved = resolveSetRir(row, set, entry, workout, anchors, opts)
-    const count = resolved?.source !== 'logged' && isWarmupRow(set)
-      ? FATIGUE_RIR_FLOOR_WEIGHT
-      : rirWeightFor(resolved?.rir)
+    let count: number
+    if (model === 'literature') {
+      const logged = rirOf(row)
+      const catFactor = categoryFactorFor(ex, logged != null)
+      if (!(catFactor > 0)) return
+      const isDrop = forceDrop || isDropRow(row)
+      if (isDrop) {
+        // Drop sets happen immediately after failure with zero rest; comparing their lighter weight
+        // to a fresh 1RM reads them as "easy RIR 10", so score them directly as pre-exhausted work.
+        count = logged != null ? Math.min(0.95, rirWeightFor(logged, 'literature')) : 0.80
+      } else if (isWarmupRow(set)) {
+        // Warm-ups estimate their RIR against the exercise's 1RM anchor (including today's top set):
+        // empty bar -> RIR 10 -> 0.0, while a heavy last warm-up (e.g. 75% x 5) -> RIR 5 -> ~0.25.
+        if (logged != null) {
+          count = rirWeightFor(logged, 'literature')
+        } else {
+          const anchor = anchors?.get(entry?.id!)
+          const loadKg = loadKgFor(ex, entry, set, workout, opts, row)
+          const est = estimateWarmupRir({ w: loadKg, r: row?.r }, anchor, 'kg')
+          count = est != null ? rirWeightFor(est, 'literature') : 0
+        }
+      } else {
+        const resolved = resolveSetRir(row, set, entry, workout, anchors, opts)
+        count = rirWeightFor(resolved?.rir, 'literature')
+      }
+      const demand = exerciseDemandOf(ex, weights)
+      const novelty = novelExercises && entry?.id && novelExercises.has(entry.id) ? 1.20 : 1
+      count *= catFactor * demand * novelty
+    } else {
+      const resolved = resolveSetRir(row, set, entry, workout, anchors, opts)
+      count = resolved?.source !== 'logged' && isWarmupRow(set)
+        ? FATIGUE_RIR_FLOOR_WEIGHT
+        : rirWeightFor(resolved?.rir, 'regular')
+    }
+    if (!(count > 0)) return
     const mode = modeOf({ ...(entry?.target || {}), id: entry?.id })
     const minutes = Number(row?.min)
     const durationScale = mode === 'cardio' && Number.isFinite(minutes)
@@ -290,14 +481,18 @@ function sessionEffSets(workout: Workout, anchors: Map<string, number> | undefin
     const ex = exerciseFor(entry)
     const weights = musclesOf(ex)
     for (const set of entry.sets || []) {
-      score(set, set, entry, weights)
+      score(set, set, entry, ex, weights)
       // Drop-set drops carry their own load against the same anchor - extra work at
       // a discount, never double-counted. Drops carry no done flag of their own;
       // performed as part of a done set, they count unconditionally.
-      if (set?.done === true) for (const drop of dropsOf(set)) score(drop as SetRow, set, entry, weights, false)
+      if (set?.done === true) for (const drop of dropsOf(set)) score(drop as SetRow, set, entry, ex, weights, false, true)
     }
   }
-  for (const slug of MUSCLES) sums[slug] = Math.min(sums[slug]!, FATIGUE_MAX_SETS_PER_SESSION)
+  for (const slug of MUSCLES) {
+    sums[slug] = model === 'literature'
+      ? softCapSessionSets(sums[slug]!)
+      : Math.min(sums[slug]!, FATIGUE_MAX_SETS_PER_SESSION)
+  }
   return sums
 }
 
@@ -396,7 +591,17 @@ export function resolveSetRir(row: SetRow | null | undefined, set: SetRow | null
 // through their anchors and gains (adaptation is history-dependent by design).
 // Deleting the latest session still never increases anything: earlier windows end
 // before it.
+function workoutDoneExIds(workout: Workout): Set<string> {
+  const ids = new Set<string>()
+  for (const entry of workout?.entries || []) {
+    if (!entry?.id) continue
+    if ((entry.sets || []).some(set => set?.done === true && !isWarmupRow(set))) ids.add(entry.id)
+  }
+  return ids
+}
+
 function fatigueStimuli(workouts: Workout[] | null | undefined, current: number, opts: FatigueOpts = {}): Record<string, FatigueEvent[]> {
+  const model = opts.model === 'literature' ? 'literature' : 'regular'
   const scanCutoff = current - FATIGUE_SCAN_MS
   // The pool covers every window a scored session can read: its anchor reaches 90d
   // back from its own timestamp, and the oldest scored session is 30d old, so the
@@ -409,7 +614,29 @@ function fatigueStimuli(workouts: Workout[] | null | undefined, current: number,
     .sort((a, b) => a.timestamp - b.timestamp || a.index - b.index)
   const scored = pool.filter(item => item.timestamp > scanCutoff)
   const byWorkout = anchorsByWorkout(pool.map(item => item.workout), opts)
-  const effSets = pool.map(item => sessionEffSets(item.workout, byWorkout.get(item.workout), opts))
+  const doneExPerWorkout = model === 'literature' ? pool.map(item => workoutDoneExIds(item.workout)) : null
+  const effSets = pool.map((item, idx) => {
+    if (model !== 'literature') return sessionEffSets(item.workout, byWorkout.get(item.workout), opts)
+    // Repeated-bout novelty: for active lifters (at least 1 prior workout in the past 28 days),
+    // flag any exercise not performed in those prior 28 days for a 1.20x EIMD multiplier.
+    let hasPrior = false
+    const seen = new Set<string>()
+    for (let j = idx - 1; j >= 0; j -= 1) {
+      const age = item.timestamp - pool[j]!.timestamp
+      if (age > FATIGUE_CHRONIC_WINDOW_MS) break
+      if (age <= 0) continue
+      hasPrior = true
+      for (const id of doneExPerWorkout![j]!) seen.add(id)
+    }
+    let novel: Set<string> | null = null
+    if (hasPrior) {
+      novel = new Set<string>()
+      for (const id of doneExPerWorkout![idx]!) {
+        if (!seen.has(id)) novel.add(id)
+      }
+    }
+    return sessionEffSets(item.workout, byWorkout.get(item.workout), opts, novel)
+  })
   const byMuscle: Record<string, FatigueEvent[]> = Object.fromEntries(MUSCLES.map(slug => [slug, []]))
 
   for (const item of scored) {
@@ -420,10 +647,17 @@ function fatigueStimuli(workouts: Workout[] | null | undefined, current: number,
       const age = item.timestamp - pool[j]!.timestamp
       if (age < 0 || age > FATIGUE_CHRONIC_WINDOW_MS) continue
       for (const slug of MUSCLES) {
-        if (age <= FATIGUE_ACUTE_WINDOW_MS) acute[slug]! += effSets[j]![slug]!
-        chronic[slug]! += effSets[j]![slug]!
+        if (age <= FATIGUE_ACUTE_WINDOW_MS) {
+          acute[slug]! += effSets[j]![slug]!
+          // Regular mode keeps coupled ACWR (acute inside chronic); literature uncouples chronic
+          // to strictly prior weeks (days 8-28) per Impellizzeri et al.
+          if (model !== 'literature') chronic[slug]! += effSets[j]![slug]!
+        } else {
+          chronic[slug]! += effSets[j]![slug]!
+        }
       }
     }
+    const chronicWeeks = model === 'literature' ? 3 : 4
     for (const slug of MUSCLES) {
       const stimulus = effSets[i]![slug]!
       if (!(stimulus > 0)) continue
@@ -431,7 +665,7 @@ function fatigueStimuli(workouts: Workout[] | null | undefined, current: number,
         FATIGUE_RATIO_MAX,
         Math.max(
           FATIGUE_RATIO_MIN,
-          (acute[slug]! + FATIGUE_NOVICE_WEEKLY_SETS) / (chronic[slug]! / 4 + FATIGUE_NOVICE_WEEKLY_SETS),
+          (acute[slug]! + FATIGUE_NOVICE_WEEKLY_SETS) / (chronic[slug]! / chronicWeeks + FATIGUE_NOVICE_WEEKLY_SETS),
         ),
       )
       byMuscle[slug]!.push({ slug, timestamp: item.timestamp, stimulus: stimulus / FATIGUE_SETS_PER_UNIT * gain })
@@ -453,9 +687,9 @@ function fatigueStimuli(workouts: Workout[] | null | undefined, current: number,
 
 const MUSCLES_BY_SLUG = Object.fromEntries(MUSCLES.map(slug => [slug, true]))
 
-function fatigueValue(events: FatigueEvent[], now: number, slug: string): number {
+function fatigueValue(events: FatigueEvent[], now: number, slug: string, model: FatigueModel = 'regular'): number {
   if (!events.length) return 0
-  const halfLife = fatigueHalfLifeOf(slug)
+  const halfLife = fatigueHalfLifeOf(slug, model)
   events.sort((a, b) => a.timestamp - b.timestamp)
 
   let value = 0
@@ -471,37 +705,142 @@ function fatigueValue(events: FatigueEvent[], now: number, slug: string): number
   return 1 - Math.exp(-value)
 }
 
-/**
- * Calculate current per-muscle fatigue from completed sets in the recent window.
- *
- * Stimulus time is history.js `workoutAt`: `workout.start`, falling back to the workout date
- * `workout.d` read as local noon. Each completed
- * set contributes the exercise's `musclesOf` weights in quality-weighted effective-set units
- * (logged RIR first, Epley-inverse estimate against the 90-day rolling best second, full
- * credit when intensity is unknowable); a full session of ~8 hard sets scores 1.0, scaled by
- * the acute:chronic gain (recent weekly rate vs 28-day exposure, novice prior of 4 sets/week,
- * clamped 0.5-2). The scan is bounded to FATIGUE_SCAN_MS for performance, not semantics.
- * Stimuli accumulate chronologically with a per-muscle half-life (24h arms/small,
- * 30h torso, 48h legs/lower-back), decayed to `now`, and normalised with the saturation curve
- * 1 - exp(-v). Every window is causal, so rest never increases fatigue and out-of-window
- * imports stay irrelevant; deleting the latest session never increases anything, while
- * deleting mid-history may re-score later sessions through their anchors and gains.
- * The result always contains every drawable muscle slug.
- *
- * @param {Array<object>} workouts Workout history with `start`/`d` and entry set arrays.
- * @param {number} now Current time in milliseconds; injected to keep this function deterministic.
- * @param {{unit?: string, bodyweightKg?: number, activities?: Array}} options Profile unit for unstamped loads and the
- * profile bodyweight (kg) for bodyweight exercises; both are supplied at the UI boundary. `activities`
- * is lib/activities.js activityStimuli(S): runs and matches, loading the muscles they use.
- * @returns {Record<string, number>} Fatigue values keyed by every drawable muscle slug.
- */
 export function fatigueOf(workouts: Workout[] | null | undefined, now: Millis, opts: FatigueOpts = {}): MuscleWeights {
   const current = Number(now)
   const result = emptyMuscleMap(0)
   if (!Number.isFinite(current)) return result
+  const model = opts.model === 'literature' ? 'literature' : 'regular'
   const byMuscle = fatigueStimuli(workouts, current, opts)
-  for (const slug of MUSCLES) result[slug] = fatigueValue(byMuscle[slug]!, current, slug)
+  for (const slug of MUSCLES) result[slug] = fatigueValue(byMuscle[slug]!, current, slug, model)
   return result
+}
+
+// Weighted CNS units generated by a single workout (completely separate from local muscle fatigue).
+function sessionCnsUnits(workout: Workout, anchors: Map<string, number> | undefined, opts: FatigueOpts = {}): number {
+  let total = 0
+  const score = (row: SetRow, set: SetRow, entry: Entry, ex: Exercise | Entry | null | undefined, weights: MuscleWeights, requireDone = true, forceDrop = false) => {
+    if (requireDone && row?.done !== true) return
+    const logged = rirOf(row)
+    const catFactor = categoryFactorFor(ex, logged != null)
+    if (!(catFactor > 0)) return
+    const cnsFactor = exerciseCnsFactor(ex, weights)
+    const isDrop = forceDrop || isDropRow(row)
+    let rirMult: number
+    if (isDrop) {
+      rirMult = logged != null ? Math.min(0.85, interpolateCurve(CNS_RIR_CURVE, logged)) : 0.70
+    } else if (isWarmupRow(set)) {
+      if (logged != null) {
+        rirMult = interpolateCurve(CNS_RIR_CURVE, logged)
+      } else {
+        const anchor = anchors?.get(entry?.id!)
+        const loadKg = loadKgFor(ex, entry, set, workout, opts, row)
+        const est = estimateWarmupRir({ w: loadKg, r: row?.r }, anchor, 'kg')
+        rirMult = est != null ? interpolateCurve(CNS_RIR_CURVE, est) : 0
+      }
+    } else {
+      const resolved = resolveSetRir(row, set, entry, workout, anchors, opts)
+      rirMult = resolved ? interpolateCurve(CNS_RIR_CURVE, resolved.rir) : 0.80
+    }
+    if (!(rirMult > 0)) return
+    // Heavy low-rep compounds (1-5 reps near failure) carry extra central/neural demand.
+    const reps = numeric(row?.r)
+    const resolvedRir = logged ?? (isWarmupRow(set) || isDrop ? null : resolveSetRir(row, set, entry, workout, anchors, opts)?.rir ?? null)
+    const heavyBonus = !isWarmupRow(set) && !isDrop && cnsFactor >= 1.0 && reps != null && reps >= 1 && reps <= 5 && (resolvedRir == null || resolvedRir <= 2)
+      ? 1.15
+      : 1
+    const mode = modeOf({ ...(entry?.target || {}), id: entry?.id })
+    const minutes = Number(row?.min)
+    const durationScale = mode === 'cardio' && Number.isFinite(minutes)
+      ? Math.max(0, minutes) / CARDIO_MINUTES_PER_SET
+      : 1
+    total += cnsFactor * rirMult * heavyBonus * catFactor * durationScale
+  }
+  for (const entry of workout?.entries || []) {
+    const ex = exerciseFor(entry)
+    const weights = musclesOf(ex)
+    for (const set of entry.sets || []) {
+      score(set, set, entry, ex, weights)
+      if (set?.done === true) for (const drop of dropsOf(set)) score(drop as SetRow, set, entry, ex, weights, false, true)
+    }
+  }
+  return total
+}
+
+/**
+ * Separate whole-body systemic / CNS fatigue (0..1), independent of per-muscle local fatigue.
+ * Driven primarily by heavy axial/multi-joint compounds, sets near/at failure, and low-rep
+ * heavy neural work, with uncoupled systemic ACWR and a 32h half-life. Also returns recent
+ * contributing sessions so both local and CNS calculations can be inspected independently.
+ */
+export function cnsFatigueOf(workouts: Workout[] | null | undefined, now: Millis, opts: FatigueOpts = {}): CnsFatigueResult {
+  const current = Number(now)
+  if (!Number.isFinite(current)) {
+    return { value: 0, raw: 0, halfLifeMs: CNS_HALF_LIFE_MS, sessions: [] }
+  }
+  const scanCutoff = current - FATIGUE_SCAN_MS
+  const poolCutoff = current - (FATIGUE_SCAN_MS + FATIGUE_RIR_WINDOW_MS)
+  const pool = (workouts || [])
+    .map((workout, index) => ({ workout, index, timestamp: workoutTimestamp(workout) }))
+    .filter(item => Number.isFinite(item.timestamp) && item.timestamp > poolCutoff && item.timestamp <= current)
+    .sort((a, b) => a.timestamp - b.timestamp || a.index - b.index)
+  const byWorkout = anchorsByWorkout(pool.map(item => item.workout), opts)
+  const units = pool.map(item => sessionCnsUnits(item.workout, byWorkout.get(item.workout), opts))
+
+  const events: { id?: string; name?: string; timestamp: number; rawUnits: number; gain: number; stimulus: number }[] = []
+  for (let i = 0; i < pool.length; i += 1) {
+    const item = pool[i]!
+    if (item.timestamp <= scanCutoff) continue
+    const rawUnits = units[i]!
+    if (!(rawUnits > 0)) continue
+    let acute = 0
+    let chronic = 0
+    for (let j = 0; j <= i; j += 1) {
+      const age = item.timestamp - pool[j]!.timestamp
+      if (age < 0 || age > FATIGUE_CHRONIC_WINDOW_MS) continue
+      if (age <= FATIGUE_ACUTE_WINDOW_MS) acute += units[j]!
+      else chronic += units[j]!
+    }
+    const gain = Math.min(
+      CNS_RATIO_MAX,
+      Math.max(CNS_RATIO_MIN, (acute + CNS_NOVICE_WEEKLY_UNITS) / (chronic / 3 + CNS_NOVICE_WEEKLY_UNITS)),
+    )
+    const rawName = item.workout?.name ?? item.workout?.rname
+    events.push({
+      id: typeof item.workout?.id === 'string' ? item.workout.id : undefined,
+      name: typeof rawName === 'string' && rawName ? rawName : undefined,
+      timestamp: item.timestamp,
+      rawUnits,
+      gain,
+      stimulus: (rawUnits / CNS_UNITS_PER_SESSION) * gain,
+    })
+  }
+  // Outside sport activities add modest systemic load proportional to their total muscle load.
+  for (const a of opts.activities || []) {
+    const ts = Number(a?.timestamp)
+    if (!(ts > scanCutoff) || ts > current || !a!.sets) continue
+    const sumSets = Object.values(a!.sets).reduce((acc, v) => acc + (v > 0 ? v : 0), 0)
+    const rawUnits = Math.min(12, sumSets * 0.6)
+    if (!(rawUnits > 0)) continue
+    events.push({ timestamp: ts, rawUnits, gain: 1, stimulus: rawUnits / CNS_UNITS_PER_SESSION })
+  }
+
+  events.sort((a, b) => a.timestamp - b.timestamp)
+  let raw = 0
+  const sessions: CnsSessionContribution[] = []
+  for (const ev of events) {
+    const remaining = ev.stimulus * halfLifeDecay(Math.max(0, current - ev.timestamp), CNS_HALF_LIFE_MS)
+    raw += remaining
+    if (remaining >= 0.01) {
+      sessions.push({ ...ev, remaining })
+    }
+  }
+  sessions.sort((a, b) => b.timestamp - a.timestamp)
+  return {
+    value: 1 - Math.exp(-raw),
+    raw,
+    halfLifeMs: CNS_HALF_LIFE_MS,
+    sessions: sessions.slice(0, 6),
+  }
 }
 
 /**

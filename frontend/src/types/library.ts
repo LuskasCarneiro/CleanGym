@@ -193,6 +193,8 @@ export interface MuscleLoadItem { id?: string; sets?: number; ex?: MuscleEx; exe
 
 /** What the fatigue and strength maps take beside the workouts (lib/recovery.ts fatigueOf). */
 export interface FatigueOpts {
+  /** Which fatigue calculation model to run: 'regular' (default) or 'literature'. */
+  model?: 'regular' | 'literature'
   /** The profile unit, for loads without a unit stamp. */
   unit?: string
   profileUnit?: string
@@ -207,6 +209,23 @@ export interface FatigueOpts {
 }
 /** One session's stimulus on one muscle (lib/recovery.ts). */
 export interface FatigueEvent { slug: string; timestamp: number; stimulus: number }
+/** One recent session's contribution to systemic CNS fatigue (lib/recovery.ts cnsFatigueOf). */
+export interface CnsSessionContribution {
+  id?: string
+  name?: string
+  timestamp: number
+  rawUnits: number
+  gain: number
+  stimulus: number
+  remaining: number
+}
+/** Output of cnsFatigueOf(): separate whole-body systemic / CNS fatigue. */
+export interface CnsFatigueResult {
+  value: number
+  raw: number
+  halfLifeMs: number
+  sessions: CnsSessionContribution[]
+}
 /** A set's RIR with where it came from (lib/recovery.ts resolveSetRir). */
 export interface SetRir { rir: number; source: 'logged' | 'estimated' }
 

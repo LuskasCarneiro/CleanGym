@@ -5698,6 +5698,128 @@ body.has-resume-bar #app { padding-bottom: calc(154px + var(--sab)); }
 }
 .loc-sheet-del:active { background: var(--surface-2); color: var(--danger); }
 
+/* Fatigue scope switch (Local vs CNS) + dedicated CNS panel */
+.fat-ctl {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  margin-bottom: 10px;
+}
+.fat-model-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--card-border);
+  background: var(--surface-2);
+  color: var(--label-2);
+  font-size: var(--fs-caption);
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.fat-model-btn:active { background: var(--surface-3); }
+.fat-model-btn .icn, .fat-model-btn svg { width: 12px; height: 12px; opacity: 0.7; }
+.fbar.fbar-cns .zone.ready { width: 35%; }
+.fbar.fbar-cns .zone.recovering { width: 30%; }
+.fbar.fbar-cns .zone.fatigued { width: 35%; }
+.fzones.fzones-cns .z.ready { width: 35%; }
+.fzones.fzones-cns .z.recovering { width: 30%; }
+.fzones.fzones-cns .z.fatigued { width: 35%; }
+.cns-panel {
+  padding-top: 4px;
+}
+.cns-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.cns-title {
+  font-size: var(--fs-body);
+  font-weight: 600;
+  color: var(--label);
+}
+.cns-badge {
+  flex: none;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: var(--fs-caption);
+  font-weight: 600;
+}
+.cns-badge.fresh {
+  background: var(--surface-2);
+  color: var(--green);
+}
+.cns-badge.pushable {
+  background: color-mix(in srgb, var(--yellow) 18%, var(--surface-2));
+  color: var(--label);
+}
+.cns-badge.taxed {
+  background: color-mix(in srgb, var(--red) 16%, var(--surface-2));
+  color: var(--red);
+}
+.cns-eta {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cns-drivers {
+  margin-top: 12px;
+  border-top: var(--hair) solid var(--sep);
+  padding-top: 8px;
+}
+.cns-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 2px;
+  border-top: var(--hair) solid var(--sep);
+}
+.cns-row:first-of-type { border-top: 0; }
+.cns-row-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.cns-row-name {
+  font-size: var(--fs-subhead);
+  font-weight: 500;
+  color: var(--label);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cns-row-date {
+  font-size: var(--fs-caption);
+  color: var(--label-2);
+}
+.cns-row-meta {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.cns-row-units {
+  font-size: var(--fs-caption);
+  color: var(--label-2);
+}
+.cns-row-rem {
+  font-size: var(--fs-subhead);
+  font-weight: 600;
+  color: var(--label);
+  min-width: 3em;
+  text-align: end;
+}
+
 /* ---------------------------------------------------- translucency fallbacks -- */
 /* These two blocks must stay the LAST rules in this file. They reuse the plain selectors of the
    frosted surfaces (#timer, #toast, .pp-pill, ...) with no extra weight, so they only win by coming

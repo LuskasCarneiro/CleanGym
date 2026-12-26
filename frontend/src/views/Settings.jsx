@@ -11,6 +11,7 @@ import { phoneSessionSupported } from '../lib/phone-workout.js'
 import { workoutControls } from '../lib/workout-controls.js'
 import { speedUnitOf } from '../lib/speed.js'
 import { formulaOf, FORMULA_NAMES } from '../lib/onerm.ts'
+import { fatigueModelOf } from '../lib/recovery.ts'
 import { copyText } from '../lib/clipboard.js'
 import { useUI } from '../store/useUI.js'
 import { activeGym, gymLabel, switchGym } from '../lib/gym-inventory.ts'
@@ -977,6 +978,12 @@ export default function Settings({ page = null, find = null, via = null, entryKe
             { value: 'wathan', label: 'Wathan' },
             { value: 'lander', label: 'Lander' },
             { value: 'weighted', label: t('Blend of all'), subtitle: t('Averages seven formulas and reads your RIR when you log it.') },
+          ]} />
+        <SelectRow icon="gauge" iconTint="var(--teal)" title={t('Fatigue calculation')}
+          value={fatigueModelOf(S)} onChange={v => update(s => { s.fatigueModel = v })}
+          options={[
+            { value: 'regular', label: t('Regular calculation'), subtitle: t('Original model: flat hard-set credit (RIR 0 to 3), 24/30/48h half-lives.') },
+            { value: 'literature', label: t('Literature approximation'), subtitle: t('Graded RIR curve, warm-ups from top-set 1RM, drop-set and compound weighting, exercise novelty, uncoupled ACWR.') },
           ]} />
         {/* Gross volume for people comparing with other apps (#719). Off is the app's own rule,
             work sets only; on, every screen that shows a volume counts done warm-ups too

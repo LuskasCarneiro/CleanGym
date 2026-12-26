@@ -24,7 +24,7 @@ import { allExercises, everydayScore, isClassicEx, isCardio, isHold, isBodyweigh
 import { musclesOf, MUSCLE_NAME } from './muscles.ts'
 import { shownMuscles } from './muscle-filter.js'
 import { activeProfile, exAvailable } from './equipment.js'
-import { fatigueOf, LB_TO_KG } from './recovery.ts'
+import { fatigueOf, fatigueModelOf, LB_TO_KG } from './recovery.ts'
 import { FATIGUE_RECOVERING_BELOW } from './recovery-view.js'
 import { favIds } from './favourites.js'
 import { defaultConfig, lastBW } from './history.ts'
@@ -115,7 +115,7 @@ export function buildSession (S, { terms = [], minutes = 40, seed = 1, now = Dat
   const bw = Array.isArray(S?.bodyweight) ? lastBW(S) : null
   const bodyweightKg = bw && bw.w > 0 ? (S.unit === 'lb' ? bw.w * LB_TO_KG : bw.w) : undefined
   let fatigue = {}
-  try { fatigue = fatigueOf(S?.workouts || [], now, { bodyweightKg, unit: S?.unit, activities: activityStimuli(S, now) }) || {} } catch { fatigue = {} }
+  try { fatigue = fatigueOf(S?.workouts || [], now, { bodyweightKg, unit: S?.unit, model: fatigueModelOf(S), activities: activityStimuli(S, now) }) || {} } catch { fatigue = {} }
   const { muscles, tired, fresh, allTired } = targetMuscles(terms, fatigue)
   const profile = activeProfile(S)
   const out = { picks: [], minutes: 0, muscles, tired: allTired ? [] : tired, allTired, profileName: profile?.name || null }

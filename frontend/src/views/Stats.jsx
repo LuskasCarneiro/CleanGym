@@ -38,9 +38,9 @@ import { StrengthLevelsCard } from '../components/StrengthLevel.jsx'
 import { strengthLevels } from '../lib/strength-level.js'
 import BodyMap, { BodyMapLegend } from '../components/BodyMap.jsx'
 import { loadOfWeeklyPlan, loadOfWorkouts, muscleBalanceWindow, rankOf, MUSCLES, MUSCLE_NAME, musclesOf } from '../lib/muscles.ts'
-import { fatigueOf, strengthOf, STRENGTH_FLOOR, LB_TO_KG } from '../lib/recovery.ts'
+import { fatigueOf, cnsFatigueOf, fatigueModelOf, strengthOf, STRENGTH_FLOOR, LB_TO_KG } from '../lib/recovery.ts'
 import { strengthExerciseRowsForMuscle } from '../lib/strength-exercises.js'
-import { fatigueStateOf, fatigueRecoveryMs, fmtRecoveryIn, recoveryEtas, fmtRecoveryShort, fmtReadyAt } from '../lib/recovery-view.js'
+import { fatigueStateOf, fatigueRecoveryMs, cnsStateOf, cnsRecoveryMs, fmtRecoveryIn, recoveryEtas, fmtRecoveryShort, fmtReadyAt } from '../lib/recovery-view.js'
 import { e1rmSeries, best1RM, formulaOf, e1rmSpread } from '../lib/onerm.ts'
 import { currentDbLoad, workoutAs } from '../lib/dumbbells.ts'
 import { maxRepsSeries } from '../lib/pyramid.js'
@@ -181,6 +181,34 @@ function fatigueLabel(value) {
   return t(state === 'ready' ? 'Ready' : state === 'recovering' ? 'Recovering' : 'Fatigued')
 }
 
+function cnsLabel(value) {
+  const state = cnsStateOf(value)
+  return t(state === 'fresh' ? 'Fresh' : state === 'pushable' ? 'Pushable' : 'Taxed')
+}
+
+function CnsFatigueBar({ value }) {
+  const pct = Math.round(Math.min(1, Math.max(0, value)) * 100)
+  const at = `clamp(0px, calc(${pct}% - 1.5px), calc(100% - 3px))`
+  const atValue = `clamp(16px, ${pct}%, calc(100% - 16px))`
+  return <>
+    <div className="fbarwrap">
+      <div className="fbar fbar-cns" role="img" aria-label={`${t('CNS fatigue')}: ${pct}% · ${cnsLabel(value)}`}>
+        <span className="zone ready" />
+        <span className="zone recovering" />
+        <span className="zone fatigued" />
+      </div>
+      <span className="knob" style={{ insetInlineStart: at }} />
+      <span className="fval" style={{ insetInlineStart: atValue }}>{pct}%</span>
+    </div>
+    <div className="fends"><span>0%</span><span>100%</span></div>
+    <div className="fzones fzones-cns">
+      <span className="z ready">{t('Fresh')}</span>
+      <span className="z recovering">{t('Pushable')}</span>
+      <span className="z fatigued">{t('Taxed')}</span>
+    </div>
+  </>
+}
+
 // The user's own last registered bodyweight, in kg: the body-mass part of a bodyweight
 // exercise's load for fatigue and for estimated effort, so both read the same set the same way.
 function profileBodyweightKg(S) {
@@ -211,6 +239,7 @@ const SET_STATUS = { below: () => t('room for more'), in: () => t('in range'), a
 function MusclesCard({ S, planFocus = false }) {
   const nav = useNavigate()
   const [view, setView] = useState('sets')
+  const [fatigueScope, setFatigueScope] = useState('local')
   const [mode, setMode] = useState(planFocus ? 'planned' : 'done')
   const [win, setWin] = useState(7)
   const [weekOffset, setWeekOffset] = useState(0)
@@ -222,8 +251,12 @@ function MusclesCard({ S, planFocus = false }) {
   const lang = getLang()
   const workouts = S.workouts
   const bodyweightKg = useMemo(() => profileBodyweightKg(S), [S.bodyweight, S.unit])
+  const fatigueModel = fatigueModelOf(S)
   // Runs and matches (lib/activities.js) load the muscles they use, next to the workouts.
-  const fatigue = useMemo(() => fatigueOf(workouts, now, { bodyweightKg, unit: S.unit, activities: activityStimuli(S, now) }), [workouts, now, bodyweightKg, S.unit, S.activities, S.activityRecovery]) // eslint-disable-line react-hooks/exhaustive-deps
+  const fatigue = useMemo(() => fatigueOf(workouts, now, { bodyweightKg, unit: S.unit, model: fatigueModel, activities: activityStimuli(S, now) }), [workouts, now, bodyweightKg, S.unit, fatigueModel, S.activities, S.activityRecovery]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Separate systemic / CNS fatigue (never mixed into per-muscle local fatigue).
+  const cns = useMemo(() => cnsFatigueOf(workouts, now, { bodyweightKg, unit: S.unit, activities: activityStimuli(S, now) }), [workouts, now, bodyweightKg, S.unit, S.activities, S.activityRecovery]) // eslint-disable-line react-hooks/exhaustive-deps
+  const cnsRecovery = useMemo(() => cnsRecoveryMs(cns.value, cns.halfLifeMs), [cns.value, cns.halfLifeMs])
   const strength = useMemo(() => strengthOf(workouts, now, { bodyweightKg, unit: S.unit }), [workouts, now, bodyweightKg, S.unit])
   const muscleExercises = useMemo(() => (sel ? strengthExerciseRowsForMuscle(S, now, sel) : []), [S, now, sel, lang])
   const lastTrained = useMemo(() => latestMuscleTraining(workouts), [workouts])
@@ -239,8 +272,8 @@ function MusclesCard({ S, planFocus = false }) {
   const findExercises = m => <button type="button" className="mchip mfind" data-find-exercises={m}
     aria-label={t('Exercises for {0}', t(MUSCLE_NAME[m]))} onClick={() => openMuscle(m)}>{t('Exercises')}<Icon name="chevronRight" /></button>
   const selFatigue = sel ? (fatigue[sel] || 0) : 0
-  const selRecovery = sel ? fatigueRecoveryMs(selFatigue, sel) : { toRecoveringMs: null, toReadyMs: null }
-  const etas = useMemo(() => recoveryEtas(fatigue, now), [fatigue, now])
+  const selRecovery = sel ? fatigueRecoveryMs(selFatigue, sel, fatigueModel) : { toRecoveringMs: null, toReadyMs: null }
+  const etas = useMemo(() => recoveryEtas(fatigue, now, fatigueModel), [fatigue, now, fatigueModel])
 
   const ws = weekStartOf(S)
   const currentWeek = weekKey(todayISO(), ws)
@@ -349,26 +382,65 @@ function MusclesCard({ S, planFocus = false }) {
           aria-label={t('Exercises for {0}', t(MUSCLE_NAME[m]))} onClick={() => openMuscle(m)}>{t(MUSCLE_NAME[m])}</button>)}</div>}
       </>}
     </div> : view === 'fatigue' ? <>
-      <BodyMap className="tappable hm-fatigue" load={fatigue} thresholds={FATIGUE_LEVELS} body={S.body} selected={sel} onMuscle={toggleSel} />
-      <FatigueLegend />
-      <div className="muted small" style={{ marginTop: 10 }}>{t('Fatigue shows how recently each muscle was trained. High means rest.')}</div>
-      {/* Recovery in hours (gm-live 1.4.5): when each tired muscle is ready again, from the same
-          half-life model, assuming you rest it. Soonest first; a tap shows it on the map. */}
-      {etas.length > 0 && <div className="rec-etas" data-recovery-etas>
-        <div className="rec-etas-h">{t('Ready again')}</div>
-        {etas.map(e => <button type="button" key={e.slug} className={'rec-eta' + (sel === e.slug ? ' on' : '')} data-eta={e.slug} aria-pressed={sel === e.slug}
-          aria-label={t('{0} ready in {1} ({2})', t(MUSCLE_NAME[e.slug]), fmtRecoveryShort(e.ms), fmtReadyAt(e.at, now))} onClick={() => toggleSel(e.slug)}>
-          <span className={'rec-dot ' + e.state} aria-hidden="true" />
-          <span className="rec-n">{t(MUSCLE_NAME[e.slug])}</span>
-          <span className="rec-t">{fmtRecoveryShort(e.ms)}</span>
-          <span className="rec-at">{fmtReadyAt(e.at, now)}</span>
-        </button>)}
-      </div>}
-      {sel && <div className="fdetail" style={{ borderTop: 'var(--hair) solid var(--sep)', marginTop: 4, paddingTop: 10 }}>
-        <div className="fname"><b>{t(MUSCLE_NAME[sel])}</b></div>
-        <FatigueBar value={selFatigue} />
-        {selRecovery.toRecoveringMs != null && <div className="small dim" style={{ marginTop: 6 }}>{t('Recovering {0}', fmtRecoveryIn(selRecovery.toRecoveringMs))}</div>}
-        {selRecovery.toReadyMs != null && <div className="small dim">{t('Ready {0}', fmtRecoveryIn(selRecovery.toReadyMs))} ({fmtReadyAt(now + selRecovery.toReadyMs, now)})</div>}
+      <div className="mus-ctl fat-ctl">
+        <Segmented className="seg-inline fat-scope" of={t('Fatigue type')} value={fatigueScope}
+          onChange={v => { setFatigueScope(v); setSel(null) }}
+          options={[{ value: 'local', label: t('Local') }, { value: 'cns', label: t('CNS') }]} />
+        <button type="button" className="fat-model-btn" onClick={() => nav('/settings/units', { state: { find: 'Fatigue calculation' } })}
+          aria-label={t('Fatigue calculation')}>
+          <span>{fatigueModel === 'literature' ? t('Literature') : t('Regular')}</span>
+          <Icon name="chevronRight" />
+        </button>
+      </div>
+      {fatigueScope === 'local' ? <>
+        <BodyMap className="tappable hm-fatigue" load={fatigue} thresholds={FATIGUE_LEVELS} body={S.body} selected={sel} onMuscle={toggleSel} />
+        <FatigueLegend />
+        <div className="muted small" style={{ marginTop: 10 }}>{t('Fatigue shows how recently each muscle was trained. High means rest.')}</div>
+        {/* Recovery in hours (gm-live 1.4.5): when each tired muscle is ready again, from the same
+            half-life model, assuming you rest it. Soonest first; a tap shows it on the map. */}
+        {etas.length > 0 && <div className="rec-etas" data-recovery-etas>
+          <div className="rec-etas-h">{t('Ready again')}</div>
+          {etas.map(e => <button type="button" key={e.slug} className={'rec-eta' + (sel === e.slug ? ' on' : '')} data-eta={e.slug} aria-pressed={sel === e.slug}
+            aria-label={t('{0} ready in {1} ({2})', t(MUSCLE_NAME[e.slug]), fmtRecoveryShort(e.ms), fmtReadyAt(e.at, now))} onClick={() => toggleSel(e.slug)}>
+            <span className={'rec-dot ' + e.state} aria-hidden="true" />
+            <span className="rec-n">{t(MUSCLE_NAME[e.slug])}</span>
+            <span className="rec-t">{fmtRecoveryShort(e.ms)}</span>
+            <span className="rec-at">{fmtReadyAt(e.at, now)}</span>
+          </button>)}
+        </div>}
+        {sel && <div className="fdetail" style={{ borderTop: 'var(--hair) solid var(--sep)', marginTop: 4, paddingTop: 10 }}>
+          <div className="fname"><b>{t(MUSCLE_NAME[sel])}</b></div>
+          <FatigueBar value={selFatigue} />
+          {selRecovery.toRecoveringMs != null && <div className="small dim" style={{ marginTop: 6 }}>{t('Recovering {0}', fmtRecoveryIn(selRecovery.toRecoveringMs))}</div>}
+          {selRecovery.toReadyMs != null && <div className="small dim">{t('Ready {0}', fmtRecoveryIn(selRecovery.toReadyMs))} ({fmtReadyAt(now + selRecovery.toReadyMs, now)})</div>}
+        </div>}
+      </> : <div className="cns-panel" data-cns-fatigue>
+        <div className="cns-head">
+          <div>
+            <div className="cns-title">{t('Systemic / CNS fatigue')}</div>
+            <div className="small dim">{t('Central load from heavy compounds and sets near failure.')}</div>
+          </div>
+          <span className={'cns-badge ' + cnsStateOf(cns.value)}>{cnsLabel(cns.value)}</span>
+        </div>
+        <CnsFatigueBar value={cns.value} />
+        {(cnsRecovery.toPushableMs != null || cnsRecovery.toFreshMs != null) && <div className="cns-eta">
+          {cnsRecovery.toPushableMs != null && <div className="small dim">{t('Pushable {0}', fmtRecoveryIn(cnsRecovery.toPushableMs))} ({fmtReadyAt(now + cnsRecovery.toPushableMs, now)})</div>}
+          {cnsRecovery.toFreshMs != null && <div className="small dim">{t('Fresh {0}', fmtRecoveryIn(cnsRecovery.toFreshMs))} ({fmtReadyAt(now + cnsRecovery.toFreshMs, now)})</div>}
+        </div>}
+        <div className="muted small" style={{ marginTop: 10 }}>{t('Separate from local muscle fatigue. Moderate CNS load is often pushable even when it feels heavier.')}</div>
+        {cns.sessions.length > 0 ? <div className="cns-drivers">
+          <div className="rec-etas-h">{t('Recent CNS drivers')}</div>
+          {cns.sessions.map((s, idx) => <div key={(s.id || s.timestamp) + '-' + idx} className="cns-row">
+            <div className="cns-row-main">
+              <span className="cns-row-name">{s.name || t('Activity')}</span>
+              <span className="cns-row-date">{fmtDate(isoOf(new Date(s.timestamp)), true)}</span>
+            </div>
+            <div className="cns-row-meta">
+              <span className="cns-row-units">{round1(s.rawUnits)} u</span>
+              <span className="cns-row-rem">+{Math.round((1 - Math.exp(-s.remaining)) * 100)}%</span>
+            </div>
+          </div>)}
+        </div> : <div className="muted small" style={{ marginTop: 10 }}>{t('No recent systemic load.')}</div>}
       </div>}
     </> : <>
       <BodyMap className="tappable hm-strength" load={strength} thresholds={STRENGTH_LEVELS} body={S.body} selected={sel} onMuscle={toggleSel} />
