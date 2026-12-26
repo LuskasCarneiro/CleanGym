@@ -176,7 +176,7 @@ export const NOT_ACTIVITY = new Set(['strength', 'gym', 'walk'])
 // openGym's own records in the hub, and the watch app's: never read back as activities.
 const OWN_ORIGIN = /^(ch\.duartesantos\.opengym|ch\.opengym\.app)(\.|$)/
 
-/** Whether a health-store workout record is one openGym (or its watch) wrote itself. */
+/** Whether a health-store workout record is one CleanGym (or its watch) wrote itself. */
 export const isOwnRecord = rec => /^opengym-/.test(String(rec?.clientId || '')) || OWN_ORIGIN.test(String(rec?.origin || ''))
 
 /** The id an activity read from the store gets: the same record always the same id. */
@@ -195,7 +195,7 @@ const isoLocal = t => { const d = new Date(t); return `${d.getFullYear()}-${Stri
 
 /**
  * One workout record from the health store (`{ id, sport, start, end, title?, km?, origin?, clientId? }`)
- * as an activity, or null when it is not one: openGym's own, strength or gym cardio, a walk, under
+ * as an activity, or null when it is not one: CleanGym's own, strength or gym cardio, a walk, under
  * five minutes, in the future, or over a workout logged here.
  */
 export function activityFromHealth(rec, S, src, now = Date.now()) {
@@ -304,7 +304,7 @@ const UNIT_KM = { km: 1, m: 0.001, mi: 1.609344, ft: 0.0003048, yd: 0.0009144 }
 
 /**
  * The workouts of an Apple Health export (`export.xml`) that are sport, as activities to import:
- * [{ id, d, sport, min, km?, at, src: 'import' }]. openGym's own (sourceName openGym), strength,
+ * [{ id, d, sport, min, km?, at, src: 'import' }]. CleanGym's own (sourceName CleanGym), strength,
  * gym cardio and walks are left out, like the live read does. A scan, not a DOM: the file can be
  * hundreds of MB (lib/import-csv.js parseBodyweight reads the weigh-ins the same way).
  */
@@ -367,7 +367,7 @@ export function stravaStart(text) {
 /**
  * The rows of Strava's activities.csv (header first, as parseCSV gives them) that are sport, as
  * activities to import: [{ id, d, sport, min, km, at, title, src: 'import' }]. Strength, gym cardio,
- * walks and the workouts openGym uploaded itself stay out; a plain "Workout" comes in only when its
+ * walks and the workouts CleanGym uploaded itself stay out; a plain "Workout" comes in only when its
  * name says a sport ("Padel with Tom"). The day is the start on this device's clock.
  */
 export function activitiesFromStravaExport(rows) {
@@ -427,7 +427,7 @@ export function splitSportWorkouts(workouts, nameOf) {
 
 /**
  * Imported activities into S.activities (mutates S): one already here (or removed), the same session
- * from another source, or one over a workout logged here (a run openGym sent to Strava itself) is
+ * from another source, or one over a workout logged here (a run CleanGym sent to Strava itself) is
  * left alone. Returns how many came in.
  */
 export function mergeImportedActivities(S, list, now = Date.now()) {

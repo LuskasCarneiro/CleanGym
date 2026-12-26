@@ -49,7 +49,7 @@ export async function openLibraryLink(link, { fetchImpl = nativeFetch, now = Dat
   try {
     const bundle = await fetchLibraryRoutine(link, { fetchImpl, unit: useStore.getState().S?.unit || 'kg', authorOf: author })
     // The library's own routines are by openGym; any other author is someone in the community.
-    planImportSheet({ ...bundle, community: !!bundle.from && bundle.from !== 'openGym' })
+    planImportSheet({ ...bundle, community: !!bundle.from && bundle.from !== 'CleanGym' })
     return true
   } catch (e) {
     confirmSheet({

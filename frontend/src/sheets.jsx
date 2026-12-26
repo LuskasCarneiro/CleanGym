@@ -23,6 +23,8 @@ import { fmtDate, fmtClock, fmtDateRange, fmtNum, cleanNum, fmtPlate, exerciseNa
 import { fmtSec, lastEntryFor, bestWeightFor, bestWeightForEntry, buildSets, effectiveRoutineIds, dayOverridden, workoutDay, workoutVolume, bandCountOf, sessionVolume, countsWarmups, setsDone, setsDoneActive, setUnitsTotal, lastBW, sessionSections, setLabel, defaultConfig, pickedExerciseConfig, cleanupSg, modeOf, effortOf, EFFORT, capEffort, stepEffort, isBw, isPerSide, sideReps, workSetsDone, applyIntensifierPlan, MAX_PLANNED_WARMUPS, NOTE_MAX, exLine, fmtMetres } from './lib/history.ts'
 import { usesBar, hasBarOverride, isNoBar, barTypeWeight, ownBarDefault, barPicks, withBarDefault, withStandardBars, defaultBarWeight, BAR_TYPES } from './lib/bar.ts'
 import { plateSizesFor, isPlateSize, isStandardPlate, withoutPlateSize, DEFAULT_PAIRS, pairsOf, ownsPlates, withPlatePairs, withStandardPlates, withLoadKind, loadKindFor, baseWeightFor, dropGrid } from './lib/plates.ts'
+import { avgTimeBetweenSets, fmtSetPace } from './lib/set-pace.js'
+import { LOCATION_MAX, cleanLocation, workoutLocation, defaultLocationOf, savedLocationsOf, rememberLocation } from './lib/location.js'
 import { toScale, rirOf, EFFORT_PRESETS, effortColor } from './lib/effort.ts'
 import { beep, vibrate } from './lib/sound.js'
 import { t, tn, dateLocale, instrFor, instrTranslated, descFor, exerciseNameFor, exerciseNameClass, getLang, useLang } from './lib/i18n.js'
@@ -55,7 +57,6 @@ import { REST_MAX, fmtRest, restWheelValue, fmtDuration } from './lib/duration.j
 import Icon from './components/Icon.jsx'
 import CommunityBits from './components/CommunityBits.jsx'
 import './views/Community.css'
-import { SeasonDeco } from './components/Seasonal.jsx'
 import { useNfcSupported, nfcExerciseSheet } from './components/Nfc.jsx'
 import { usesBands, withBandEx, setBandsOf, toggleSetBand, bandText, bandsOf } from './lib/bands.js'
 import { BandChips } from './components/Bands.jsx'
@@ -708,7 +709,7 @@ function ImportSummary({ parsed: initial, text, close }) {
     </div>}
     {/* A Liftosaur plan's progression is a script; it arrives as a note on each exercise. */}
     {plans?.scripted > 0 && <div className="small dim" style={{ marginBottom: 10 }}>
-      {t('Liftoscript progressions come along as notes on the exercises. openGym doesn’t run them.')}
+      {t('Liftoscript progressions come along as notes on the exercises. CleanGym doesn’t run them.')}
     </div>}
     {plans && newPlans < plans.routines.length && <div className="small dim" style={{ marginBottom: 10 }}>
       {tn('{0} routine is already here and will be left alone.', '{0} routines are already here and will be left alone.', plans.routines.length - newPlans)}
@@ -754,7 +755,7 @@ export function importFromApp(file, onDone) {
     if (parsed.error === 'empty') { toast(t('That file is empty')); return }
     // It looks like that app's export but does not read as one: say so rather than guess.
     if (parsed.error === 'format') { toast(t('This looks like a {0} export, but we couldn’t read it. Nothing was imported.', parsed.app)); return }
-    if (parsed.error === 'opengym') { toast(t('That’s an openGym backup or plan file. Use Import backup, or import it on the Plan screen.')); return }
+    if (parsed.error === 'opengym') { toast(t('That’s an CleanGym backup or plan file. Use Import backup, or import it on the Plan screen.')); return }
     if (parsed.error) { toast(t("We don't recognise that file's columns. Check the docs for supported apps.")); return }
     if (parsed.kind === 'bodyweight' ? !parsed.bodyweight.length && !parsed.measurements?.length && !parsed.activities?.length : !parsed.workouts.length && !parsed.routines?.routines?.length) {
       toast(t('Nothing to import from that file')); return
@@ -1668,7 +1669,7 @@ function ExerciseDetail({ ex, close }) {
     {/* The catalogue is community-edited (catalogue/README.md): a wrong muscle, a clumsy step or a
         missing translation is one tap from an issue that already names the exercise. */}
     {!isCustomEx(ex) && !ex.missing && <a className="small dim exfix-link" target="_blank" rel="noopener"
-      href={'https://github.com/DuarteSantos8/openGym/issues/new?template=exercise.yml&exercise=' + encodeURIComponent(ex.id + ', ' + ex.n)}>
+      href={'https://github.com/LuskasCarneiro/CleanGym/issues/new?template=exercise.yml&exercise=' + encodeURIComponent(ex.id + ', ' + ex.n)}>
       <Icon name="pencil" /> {t('Suggest a fix for this exercise')}</a>}
     {/* The end of the sheet: what makes this exercise go away. Merge into… (#656,
         lib/exercise-merge.js) moves its history and plans onto another and then deletes or hides
@@ -4134,12 +4135,23 @@ function WorkoutDetail({ w, close, again }) {
   const groups = sessionSections(w.entries)
   const grouped = groups.length > 1 || (groups[0] && groups[0].rid && (w.routineIds || []).length > 1)
   const kcal = workoutKcal(st, w)
+  const liveW = st.workouts.find(x => sameWorkout(x, w)) || w
+  const loc = workoutLocation(st, liveW)
   return <>
     <h3>{w.name}</h3>
+    {loc && (
+      <div className="wd-loc">
+        <Icon name="mapPin" />
+        <span>{loc}</span>
+      </div>
+    )}
     {/* The estimated active energy (lib/active-energy.js, #1368): the number Apple Health and Health
         Connect get, marked as an estimate with ≈ since no watch measured it. The body weight it used
         follows in brackets unless it is the workout's own, which the line already shows. */}
-    <div className="muted small" style={{ marginBottom: 12 }}>{[fmtDate(w.d, true), ...(workoutGymLabel(st, w) ? [workoutGymLabel(st, w)] : []), ...durPart(w.end - w.start), fmtVol(sessionVolume(w, st), st.unit), ...(w.bw ? [fmtWeight(w.bw, st.unit)] : []), ...(kcal ? [kcal.fromWorkout ? t('≈ {0} kcal', fmtNum(kcal.kcal)) : t('≈ {0} kcal ({1})', fmtNum(kcal.kcal), fmtWeight(kcal.weight, st.unit))] : [])].join(' · ')}</div>
+    {(() => {
+      const pace = fmtSetPace(avgTimeBetweenSets(w))
+      return <div className="muted small" style={{ marginBottom: 12 }}>{[fmtDate(w.d, true), ...durPart(w.end - w.start), fmtVol(sessionVolume(w, st), st.unit), ...(pace ? [t('Avg {0} between sets', pace)] : []), ...(w.bw ? [fmtWeight(w.bw, st.unit)] : []), ...(kcal ? [kcal.fromWorkout ? t('≈ {0} kcal', fmtNum(kcal.kcal)) : t('≈ {0} kcal ({1})', fmtNum(kcal.kcal), fmtWeight(kcal.weight, st.unit))] : [])].join(' · ')}</div>
+    })()}
     {/* Ended by itself (lib/forgotten-workout.js): said so, with Reopen for 24 hours. */}
     <AutoEndedNote w={w} close={close} />
     {/* Circuits, AMRAPs, EMOMs and intervals: the score and the round times (lib/circuit.js). */}
@@ -4218,6 +4230,80 @@ function mediaGoesToo(rec) {
 }
 // `again`, from Home's today row: a Start another session button that runs it after closing.
 export const workoutDetailSheet = (w, { again } = {}) => ui().openSheet(close => <WorkoutDetail w={w} close={close} again={again} />)
+
+/* ============================ location ============================ */
+function LocationPicker({ value = '', title = null, allowDefault = true, onPick, close }) {
+  const st = useStore(s => s.S)
+  const initial = cleanLocation(value)
+  const defLoc = defaultLocationOf(st)
+  const saved = savedLocationsOf(st)
+  const [text, setText] = useState(initial)
+  const [makeDefault, setMakeDefault] = useState(allowDefault && !defLoc)
+  const inputRef = useRef(null)
+  const onFocus = useSheetKeyboard(inputRef)
+
+  const pick = raw => {
+    const clean = cleanLocation(raw)
+    if (onPick) onPick(clean, { setDefault: allowDefault && !!clean && makeDefault })
+    close()
+  }
+
+  return <>
+    <h3>{title || t('Workout location')}</h3>
+    <div className="loc-sheet-form">
+      <div className="loc-sheet-input-row">
+        <input
+          ref={inputRef}
+          type="text"
+          className="input"
+          value={text}
+          maxLength={LOCATION_MAX}
+          placeholder={t('e.g. Fitness UP da Trofa, Home…')}
+          onFocus={onFocus}
+          onChange={e => setText(e.target.value)}
+          onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); pick(text) } }}
+        />
+        <Button variant="primary" onClick={() => pick(text)}>{t('Save')}</Button>
+      </div>
+      {allowDefault && (
+        <label className="loc-sheet-check">
+          <input type="checkbox" checked={makeDefault} onChange={e => setMakeDefault(e.target.checked)} />
+          <span>{t('Set as default location')}</span>
+        </label>
+      )}
+    </div>
+
+    {saved.length > 0 && <>
+      <div className="loc-sheet-sec">{t('Saved locations')}</div>
+      <div className="loc-sheet-list">
+        {saved.map(loc => {
+          const isCurrent = initial && loc.toLowerCase() === initial.toLowerCase()
+          const isDefault = defLoc && loc.toLowerCase() === defLoc.toLowerCase()
+          return (
+            <div key={loc.toLowerCase()} className="loc-sheet-row">
+              <button type="button" className="loc-sheet-pick" onClick={() => pick(loc)}>
+                <Icon name="mapPin" />
+                <span className="loc-sheet-name">{loc}</span>
+                {isDefault && <span className="loc-default-tag">{t('Default')}</span>}
+                {isCurrent && <Icon name="check" className="loc-sheet-check-mark" />}
+              </button>
+            </div>
+          )
+        })}
+      </div>
+    </>}
+
+    {initial && (
+      <div style={{ marginTop: 12 }}>
+        <Button variant="ghost" danger onClick={() => pick('')}>{t('Clear location')}</Button>
+      </div>
+    )}
+  </>
+}
+
+export function locationSheet({ value = '', title = null, allowDefault = true, onPick }) {
+  ui().openSheet(close => <LocationPicker value={value} title={title} allowDefault={allowDefault} onPick={onPick} close={close} />)
+}
 
 /* ============================ calendar ============================ */
 function Calendar({ start, close, help = false }) {
@@ -4321,13 +4407,13 @@ export function WorkoutRow({ w, onClick, tour }) {
   const st = useStore(s => s.S)
   const glyph = glyphOf((st.routines.find(r => r.id === w.routineId) || {}).emoji)
   const mediaN = workoutMediaCount(w)
-  // The gym it was done at, with two gyms or more (#1097): the same house as the workout's gym chip.
-  const gym = workoutGymLabel(st, w)
+  // Location shown under the workout row metadata.
+  const loc = workoutLocation(st, w)
   return <div className="item" data-tour={tour} {...tappable(onClick)}>
     <span className="lrow-i" style={{ width: 34, height: 34, borderRadius: 8, fontSize: 19 }}><Icon name={glyph} /></span>
     <div className="grow"><div className="tt">{w.name}</div>
       <div className="ss">{[fmtDate(w.d, true), ...durPart(w.end - w.start), tn('{0} set', '{0} sets', setsDone(w)), fmtVol(sessionVolume(w, st), st.unit)].join(' · ')}</div>
-      {gym && <div className="ss wrow-gym"><Icon name="house" />{gym}</div>}</div>
+      {loc && <div className="ss wrow-gym"><Icon name="mapPin" />{loc}</div>}</div>
     {mediaN > 0 && <span className="wrow-media" title={tn('{0} photo or video', '{0} photos or videos', mediaN)} aria-label={tn('{0} photo or video', '{0} photos or videos', mediaN)}><Icon name="image" />{mediaN}</span>}
     {w.prs && w.prs.length > 0 && <span className="pr"><Icon name="trophy" />{w.prs.length} PR</span>}
     <Icon name="chevronRight" className="chev" />
@@ -4349,14 +4435,8 @@ export function DayNoteRow({ iso, note }) {
 // `effectiveRoutineIds(...)` for today's planned session, `[]` / null for explicit freestyle.
 // `opts.lead`: exercises a last session did not get to (lib/leftovers.js, #985), done first.
 export function startFlow(routineIds, opts = {}) {
-  // The daily-form check-in comes first (v1.4.5, lib/daily-form.js): only when switched on
-  // (Settings → Workout), never with the Health module off, once a day.
-  if (!opts.checked && checkinMode(S(), todayISO())) { dailyCheckinSheet(routineIds, opts); return }
-  // The weigh-in is a setting (Settings → During a workout, issue #137): off goes straight
-  // into the session with no body weight on it, same as "Start without weighing in".
-  // Off in Settings → Workout, or with the Body module (Settings → Modules): straight into the session.
-  if (S().weighIn === false || !isOn(S(), 'body')) { beginWorkout(routineIds, null, opts); return }
-  bwSheet({ required: true, onDone: bw => beginWorkout(routineIds, bw, opts) })
+  // CleanGym: instant workout start — no daily check-in or weigh-in prompt.
+  beginWorkout(routineIds, null, opts)
 }
 function dailyCheckinSheet(routineIds, opts) {
   const st = S()
@@ -4391,6 +4471,7 @@ export function beginWorkout(routineIds, bw, { id = null, start = null, lead = n
   const first = leadEntries(st, lead)
   const entries = first.length ? [...first, ...built.entries] : built.entries
   const startAt = Number.isFinite(start) && start > 0 ? start : Date.now()
+  const defaultLoc = defaultLocationOf(st)
   update(s => {
     s.active = {
       id: id || uid(), d: id && start ? isoOf(new Date(startAt)) : todayISO(), start: startAt, tz: deviceZone(),
@@ -4399,9 +4480,9 @@ export function beginWorkout(routineIds, bw, { id = null, start = null, lead = n
       routineIds: rids,
       name: routines.length ? deriveSessionName(routines.map(r => r.name)) : first.length ? deriveSessionName(lead.routines.map(r => r.name)) : t('Freestyle'),
       bw: bw || null, cur: 0, entries,
-      // Snapshot the layout at start so the header ⋮ can change it for this session only —
-      // changing the saved default (Settings → Workout view) mid-session leaves it alone.
-      workoutView: st.workoutView || 'cards',
+      ...(defaultLoc ? { location: defaultLoc } : {}),
+      // CleanGym: continuous vertical workout sheet by default.
+      workoutView: 'list',
     }
   })
   // "Go lighter" from the check-in (lib/daily-form.js): today's numbers only, said so.
@@ -4429,10 +4510,12 @@ export function repeatWorkout(w, close) {
   if (!entries.length) { toast(t('Nothing to repeat. Its exercises no longer exist.')); return }
   const go = bw => {
     if (S().active) { toast(t('Finish the current workout first.')); return }
+    const startLoc = cleanLocation(w.location) || defaultLocationOf(st)
     update(s => {
       s.active = {
         id: uid(), d: todayISO(), start: Date.now(), tz: deviceZone(), routineIds: [],
         name: w.name || t('Freestyle'), bw: bw || null, cur: 0, entries,
+        ...(startLoc ? { location: startLoc } : {}),
         workoutView: s.workoutView || 'cards',
       }
     })
@@ -5149,17 +5232,44 @@ function UpdateRoutine({ offers }) {
 function FinishSummary({ w, prs, e1prs = [], additions = [], offers = [], close }) {
   const st = useStore(s => s.S)
   const trained = loadOfWorkouts([w])
+  const liveW = st.workouts.find(x => sameWorkout(x, w)) || w
+  const loc = workoutLocation(st, liveW)
+  const pickLocation = () => locationSheet({
+    value: loc,
+    title: t('Workout location'),
+    onPick: (next, { setDefault }) => {
+      update(s => {
+        const rec = s.workouts.find(x => sameWorkout(x, w))
+        if (!rec) return
+        const clean = cleanLocation(next)
+        if (clean) {
+          rec.location = clean
+          rememberLocation(s, clean, { setDefault })
+        } else {
+          delete rec.location
+        }
+        stampWorkout(rec)
+      })
+      toast(next ? t('Location saved') : t('Location cleared'))
+    },
+  })
   return <div style={{ textAlign: 'center', padding: '8px 0' }}>
     {/* Sticky, so the summary can be left from the top however far it has been scrolled. */}
     <div className="fin-x"><button type="button" className="iconbtn" aria-label={t('Close')} onClick={() => closeThenNav(close, '/home')}><Icon name="xmark" /></button></div>
-    <div style={{ fontSize: '2.75rem', display: 'flex', justifyContent: 'center', color: 'var(--acc-ink)', position: 'relative' }}><Icon name="trophy" /><SeasonDeco spot="finish" workout /></div>
+    <div style={{ fontSize: '2.75rem', display: 'flex', justifyContent: 'center', color: 'var(--acc-ink)', position: 'relative' }}><Icon name="trophy" /></div>
     <h3 style={{ margin: '8px 0' }}>{t('Workout complete!')}</h3>
+    <button type="button" className={'fin-loc-btn' + (loc ? '' : ' is-empty')} onClick={pickLocation}>
+      <Icon name="mapPin" />
+      <span>{loc || t('Add location')}</span>
+      <Icon name="pencil" className="fin-loc-edit" />
+    </button>
     <AutoEndedNote w={w} />
     <div className="tiles fin" style={{ textAlign: 'start' }}>
       <div className="tile"><div className="l">{t('Duration')}</div><div className="v v-sm">{fmtDur(w.end - w.start)}</div></div>
       <div className="tile"><div className="l">{t('Volume')}</div><div className="v v-sm">{fmtVol(sessionVolume(w, st), st.unit)}</div></div>
       <div className="tile wide"><div className="l">{t('Sets')}</div><div className="v v-sm">{setsWorkCount(setsDone(w), workSetsDone(w))}</div></div>
       <div className="tile narrow"><div className="l">{t('PRs')}</div><div className="v v-sm">{prs.length || '–'}</div></div>
+      {(() => { const pace = fmtSetPace(avgTimeBetweenSets(w)); return pace ? <div className="tile wide" data-avg-pace><div className="l">{t('Avg between sets')}</div><div className="v v-sm">{pace}</div></div> : null })()}
     </div>
     {(prs.length > 0 || e1prs.length > 0) && <div style={{ textAlign: 'start', marginBottom: 12 }}>
       {prs.map(id => <div key={id} className="small accent row" style={{ gap: 6, alignItems: 'flex-start' }}><Icon name="trophy" style={{ fontSize: 'var(--fs-footnote)', marginTop: 2, flex: 'none' }} /><span>{t('New PR:')} <span className={exerciseNameClass(EXIDX[id])}>{EXIDX[id] ? exerciseNameFor(EXIDX[id]) : id}</span></span></div>)}

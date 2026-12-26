@@ -205,6 +205,7 @@ export function buildCompletedWorkout(active: FinishActive, { end = Date.now(), 
   const allNoProg = entries.length > 0 && entries.every(e => e.noProg === true)
 
   const stopped = stopAt(active, end)
+  const location = typeof active?.location === 'string' ? active.location.replace(/\s+/g, ' ').trim().slice(0, 80) : ''
   return {
     id: active.id,
     d: active.d,
@@ -228,5 +229,7 @@ export function buildCompletedWorkout(active: FinishActive, { end = Date.now(), 
     // The gym it was done at (#808, lib/gym-inventory.js): { id, name }, so editing it later loads
     // that gym's plates and the history can say where. Only when there are gyms.
     ...(active.gym && typeof active.gym === 'object' && active.gym.id != null ? { gym: { id: active.gym.id, name: String(active.gym.name || '') } } : {}),
+    // Standalone workout location name (lib/location.js).
+    ...(location ? { location } : {}),
   }
 }

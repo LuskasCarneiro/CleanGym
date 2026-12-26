@@ -50,7 +50,7 @@ export async function selfUpdates() {
   return (await getChannel()) === 'sideload'
 }
 
-/** Whether the native (ML Kit) barcode scanner is in this build. The F-Droid build and openGym
+/** Whether the native (ML Kit) barcode scanner is in this build. The F-Droid build and CleanGym
  *  Offline leave it out (closed source) and scan with the WebView's camera, like the browser
  *  (lib/scan.js). */
 export async function nativeScanner() {

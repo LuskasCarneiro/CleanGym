@@ -56,7 +56,7 @@ export function cleanUrl(raw) {
   } catch { return null }
 }
 
-/** A guess for the address, from openGym's own: gym.example.com → nutrition.example.com. */
+/** A guess for the address, from CleanGym's own: gym.example.com → nutrition.example.com. */
 export function guessUrl(base) {
   try {
     const u = new URL(base)
@@ -66,7 +66,7 @@ export function guessUrl(base) {
   } catch { return '' }
 }
 
-/** One day of the summary, in openGym's words: { date, kcal, protein, carbs, fat, partial, target?, proteinMeals? }. */
+/** One day of the summary, in CleanGym's words: { date, kcal, protein, carbs, fat, partial, target?, proteinMeals? }. */
 export function cleanDay(d) {
   if (!isObj(d) || !ISO.test(String(d.date || ''))) return null
   // opennutrition.summary.v1 says energy/carbohydrate/targets; the trainer hook's older shape kcal/carbs/target.

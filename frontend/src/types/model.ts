@@ -99,6 +99,8 @@ export interface Workout {
   /** Before routineIds (one routine per session). */
   routineId?: string | null
   note?: string
+  /** Gym or place where the workout took place (lib/location.js). */
+  location?: string
   /** The device's IANA time zone when it was finished. */
   tz?: string
   entries: Entry[]
@@ -207,5 +209,9 @@ export interface State {
   warmupEffort?: boolean
   /** Count warm-ups in volume (#719). */
   volumeWarmups?: boolean
+  /** Default gym/place seeded onto new workouts (lib/location.js). */
+  defaultLocation?: string | null
+  /** Saved/recent workout locations for quick-pick (lib/location.js). */
+  savedLocations?: string[]
   [key: string]: unknown
 }

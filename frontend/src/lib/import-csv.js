@@ -148,6 +148,8 @@ const COLUMNS = [
   // A set's own note and its colour tag (ours writes them: lib/set-notes.js, lib/set-tags.js).
   ['setNote', ['set note']],
   ['setColor', ['set color', 'set colour']],
+  // Workout location / gym name (ours writes it: lib/location.js).
+  ['location', ['location', 'gym', 'gym name', 'place']],
 ]
 
 function mapHeader(header) {
@@ -164,7 +166,7 @@ function mapHeader(header) {
 /** Name of the app a header looks like — shown back to the user so they can sanity-check. */
 export function detectSource(header) {
   const h = header.map(norm)
-  if (h.includes('exercise id') && h.includes('set type')) return 'openGym'
+  if (h.includes('exercise id') && h.includes('set type')) return 'CleanGym'
   if (h.includes('weight lbs') && h.includes('weight kg') && h.includes('unit entered')) return 'Anneal'
   if (h.includes('exercise') && h.includes('est 1rm kg')) return 'GymMane'
   if (h.includes('exercise title') && h.includes('set index')) return 'Hevy'
@@ -622,7 +624,7 @@ const toKm = (v, unit) => num(v) * (KM[String(unit || 'km').toLowerCase().trim()
 /* --------------------------------------------------------------- parse ---- */
 
 /**
- * Read an export into workouts openGym understands, WITHOUT touching state — the caller
+ * Read an export into workouts CleanGym understands, WITHOUT touching state — the caller
  * shows the summary for confirmation first. Nothing here throws on a bad row: a history
  * of several thousand sets will contain oddities, and losing the file over one of them
  * helps nobody. Bad rows are counted and reported instead.
@@ -678,7 +680,7 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
   // Our own export (lib/export-csv.js) says more than the others: the catalogue id, which side of
   // a per-side set a row is, a drop-set's drops as rows of their own. Read that way only when the
   // header says it is ours.
-  const own = source === 'openGym'
+  const own = source === 'CleanGym'
   const dateCol = map.date !== undefined ? 'date' : map.startTime !== undefined ? 'startTime' : null
   if (!dateCol || map.exercise === undefined) return { error: 'unrecognised' }
   // Strong's Duration is how long the whole workout took ("1h 5m", "52m"), written on every
@@ -905,10 +907,12 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
     const sessionKey = sessionKeyOf(when, r)
     let day = byDate.get(sessionKey)
     if (!day) {
-      day = { d: when.d, entries: [], at: new Map(), name: cell(r, 'workoutName') || '', start: when.t, end: null, note: '', groups: new Map() }
+      day = { d: when.d, entries: [], at: new Map(), name: cell(r, 'workoutName') || '', start: when.t, end: null, note: '', location: '', groups: new Map() }
       byDate.set(sessionKey, day)
     }
     if (!day.name) day.name = cell(r, 'workoutName') || ''
+    const loc = cell(r, 'location')
+    if (!day.location && loc) day.location = loc.trim().slice(0, 80)
     const workoutNote = source === 'Hevy' ? hevyNote(cell(r, 'workoutNote')) : cell(r, 'workoutNote')
     if (workoutNote && !day.seenNote) { day.seenNote = true; notesSeen++ }
     if (!day.note && keepNotes) day.note = workoutNote
@@ -1054,6 +1058,7 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
       id: importId('iw', JSON.stringify([source, d, start, day.name || '', entries.map(e => [e.id, e.sets])])), d, start, end: end > start ? end : start,
       routineId: null, name: day.name || 'Imported', entries, prs: [],
       ...(day.note ? { note: day.note } : {}),
+      ...(day.location ? { location: day.location } : {}),
     }
     // Work sets only, like `workoutVolume` for a workout finished in the app: warm-ups are
     // promised to stay out of the volume, and this number is stored with the workout for good.

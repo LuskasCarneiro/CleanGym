@@ -29,11 +29,6 @@ const S = () => useStore.getState().S
 // the way it always did. Every start of a planned session goes through here.
 export function startOrPreview(routineIds) {
   const ids = [].concat(routineIds || [])
-  // #985: the last session ended before its routine did. Asked once per such session, then the
-  // answer is remembered (S.leftoverSeen) and Start goes back to one tap.
-  const left = ids.length ? leftoversBefore(S(), todayISO(), ids) : null
-  if (left) return askLeftovers(left, ids)
-  if (S().previewStart === true && ids.length) { previewSheet(ids); return }
   startFlow(ids)
 }
 

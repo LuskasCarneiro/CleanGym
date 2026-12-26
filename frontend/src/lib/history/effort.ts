@@ -15,7 +15,7 @@ export interface EffortScale { f: 'rir' | 'rpe'; hd: string; step: number; min: 
 // RPE bottoms out at 6, since the scale is only meaningful for working sets and anything
 // lighter is a warm-up nobody rates.
 export const EFFORT: { rir: EffortScale; rpe: EffortScale } & Partial<Record<string, EffortScale>> = {
-  rir: { f: 'rir', hd: 'RIR', step: 0.5, min: 0, max: 10 },
+  rir: { f: 'rir', hd: 'RIR', step: 1, min: 0, max: 10 },
   rpe: { f: 'rpe', hd: 'RPE', step: 0.5, min: 6, max: 10 }
 }
 // One tap of an effort stepper. Empty is not 0 — an unlogged effort must not become "went to

@@ -30,6 +30,7 @@
      see on black (redesign 1.4.5, P11). In the light theme white with the shadow does that. */
   --surface-raised: #2c2c2e;
   --raised-line: rgba(255,255,255,.09);
+  --card-border: rgba(255,255,255,.08);
 
   /* text */
   --label:     #ffffff;
@@ -113,42 +114,36 @@
 }
 
 :root[data-theme="light"] {
-  --bg:        #f2f2f7;
-  --bg-el:     #f7f7fa;
-  --surface:   #ffffff;
-  --surface-2: #ececef;
-  --surface-3: #e3e3e8;
+  --bg:        #faf6e1;
+  --bg-el:     #f4eed2;
+  --surface:   #fffdf5;
+  --surface-2: #f3ecd0;
+  --surface-3: #eae0b8;
   --surface-raised: #ffffff;
-  --raised-line: rgba(60,60,67,.10);
+  --raised-line: rgba(68,44,24,.12);
+  --card-border: rgba(92,68,42,.15);
 
-  --label:     #000000;
-  /* .75, not the system's .60: at .60 the secondary text was 3.5:1 on a white card and 3.2:1 on
-     the grey page, under the 4.5:1 that 13-15px text needs. .75 is 5.2:1 and 4.9:1, still
-     plainly the second voice next to the black (design review 1.4.5). */
-  --label-2:   rgba(60,60,67,.75);
-  --label-3:   rgba(60,60,67,.30);
-  --label-4:   rgba(60,60,67,.16);
+  --label:     #1f1a17;
+  --label-2:   rgba(58,44,34,.76);
+  --label-3:   rgba(58,44,34,.42);
+  --label-4:   rgba(58,44,34,.20);
   --label-dim: var(--label-2);
 
-  --sep:       rgba(60,60,67,.29);
-  --sep-op:    rgba(60,60,67,.20);
+  --sep:       rgba(92,68,42,.22);
+  --sep-op:    rgba(92,68,42,.16);
 
-  --blue:#007aff; --green:#34c759; --red:#ff3b30; --orange:#ff9500;
-  --yellow:#ffcc00; --teal:#30b0c7; --indigo:#5856d6; --pink:#ff2d55;
-  --purple:#af52de; --mint:#00c7be; --brown:#a2845e; --grey:#8e8e93;
-  --acc-2:#248a3d;
+  --blue:#1c65b8; --green:#2d7a46; --red:#a62c37; --orange:#b86100;
+  --yellow:#b58100; --teal:#197a8c; --indigo:#4f46b8; --pink:#b8254c;
+  --purple:#7d3ca3; --mint:#1d7d76; --brown:#7e5c3e; --grey:#6f6458;
+  --acc:#a62c37;
+  --acc-2:#87202a;
+  --acc-ink:#8f222c;
   --on-acc:#ffffff;
 }
 
-/* The brand's own green, the logo's #a3e635 (1.4.5, the default for a new profile). Far lighter than
-   the system colours, so everything filled with it carries the brand's near-black (#0c0e12, 12.8:1)
-   and a switch's white knob gets its hairline ring. With this accent the status green (a done day,
-   a tick, the green settings tiles) is the same green, so the screen shows one green, not two; a
-   glyph on a green tile turns dark with it (--on-green, below). In the light theme the fill steps to
-   #84cc16, the next shade of the same lime, which still reads on white, and text takes #4a7a0e
-   (4.6:1 on the page, 5.2:1 on a card). */
-:root[data-accent="brand"] { --acc:#a3e635; --acc-2:#84cc16; --on-acc:#0c0e12; --knob-ring:rgba(0,0,0,.28); --green:#a3e635; --on-green:#0c0e12 }
-:root[data-theme="light"][data-accent="brand"] { --acc:#84cc16; --acc-2:#65a30d; --green:#84cc16; --green-ink:#4a7a0e; --win-ink:#4a7a0e }
+/* CleanGym brand accent: crimson #a62c37 in light mode, vibrant readable crimson #d94854 in dark mode */
+:root[data-accent="brand"] { --acc:#d94854; --acc-2:#b8333f; --acc-ink:#f06570; --on-acc:#ffffff; --knob-ring:rgba(0,0,0,.28); --green:#d94854; --on-green:#ffffff }
+:root[data-theme="light"][data-accent="brand"] { --acc:#a62c37; --acc-2:#87202a; --acc-ink:#8f222c; --on-acc:#ffffff; --green:#2d7a46; --green-ink:#225f36; --win-ink:#225f36 }
 /* the other accents: Apple's system colours, so a recolour never looks off-system */
 :root[data-accent="lime"]  { --acc:var(--green);  --acc-2:#248a3d; --on-acc:#000 }
 :root[data-accent="sky"]   { --acc:var(--blue);   --acc-2:#0060df; --on-acc:#fff }
@@ -161,7 +156,7 @@
 /* --acc-ink in the light theme, per preset: 4.5:1 or better on both --bg (#f2f2f7) and white. A
    colour of the user's own gets its --acc-ink inline from lib/accent.js (inkIn), to the same 4.5:1
    in both themes (redesign 1.4.5, P12). */
-:root[data-theme="light"][data-accent="brand"] { --acc-ink:#4a7a0e }
+:root[data-theme="light"][data-accent="brand"] { --acc-ink:#8f222c }
 :root[data-theme="light"][data-accent="lime"]  { --acc-ink:#1a7f37 }
 :root[data-theme="light"][data-accent="sky"]   { --acc-ink:#0062cc }
 :root[data-theme="light"][data-accent="orange"]{ --acc-ink:#a85200 }
@@ -178,7 +173,7 @@
    passes and matches the platform convention. */
 :root[data-theme="light"][data-accent="lime"],
 :root[data-theme="light"][data-accent="teal"]  { --on-acc:#000 }
-:root[data-theme="light"][data-accent="brand"] { --on-acc:#0c0e12 }
+:root[data-theme="light"][data-accent="brand"] { --on-acc:#ffffff }
 :root[data-theme="light"][data-accent="sky"],
 :root[data-theme="light"][data-accent="violet"],
 :root[data-theme="light"][data-accent="pink"],
@@ -215,8 +210,8 @@ input,textarea,[contenteditable]{caret-color:var(--acc-ink)}
     --label-dim:var(--label-2);
     --sep:rgba(60,60,67,.6); --sep-op:rgba(60,60,67,.5);
   }
-  /* The brand's green keeps its own shades; its words go one step deeper (7:1 on white). */
-  :root[data-theme="light"][data-accent="brand"]{ --green-ink:#3f6212; --acc-ink:#3f6212; --win-ink:#3f6212 }
+  /* Brand crimson gets deeper shades in increased contrast mode. */
+  :root[data-theme="light"][data-accent="brand"]{ --green-ink:#1a522c; --acc-ink:#7a1922; --win-ink:#1a522c }
 }
 
 /* ---------------------------------------------------------------- reset -- */
@@ -437,7 +432,7 @@ button.conn:active{filter:brightness(1.12)}
 
 .iconbtn{
   width:36px;height:36px;border-radius:50%;flex:none;
-  background:var(--surface);color:var(--label);
+  background:var(--surface);color:var(--label);border:1px solid var(--card-border);
   display:flex;align-items:center;justify-content:center;font-size:1.125rem;
   transition:background var(--fast),transform var(--fast);
 }
@@ -513,6 +508,7 @@ h4.sec{
 /* ----------------------------------------------------------------- card -- */
 .card{
   background:var(--surface);border-radius:var(--r-card);
+  border:1px solid var(--card-border);
   padding:16px;margin-bottom:12px;
 }
 .card .big{font-size:1.875rem;font-weight:600;letter-spacing:-.026em;line-height:1.1}
@@ -601,7 +597,7 @@ h4.sec{
   font-size:var(--fs-footnote);font-weight:400;color:var(--label-2);
   letter-spacing:-.004em;padding:0 4px 7px;display:block;
 }
-.sect-b{background:var(--surface);border-radius:var(--r-card);overflow:hidden}
+.sect-b{background:var(--surface);border:1px solid var(--card-border);border-radius:var(--r-card);overflow:hidden}
 .sect-f{font-size:var(--fs-footnote);color:var(--label-2);padding:7px 4px 0;line-height:1.38}
 /* A full-width button straight above a grouped list (Programmes: "New programme", then "Starter
    programmes") kept 4px from the list's heading, which made the two read as one block. */
@@ -728,7 +724,8 @@ h4.sec{
 .btn:active{transform:scale(var(--press-scale))}
 .btn.primary{background:var(--acc);color:var(--on-acc)}
 .btn.primary:active{background:var(--acc-2)}
-.btn.tinted{background:var(--acc-soft);color:var(--acc-ink)}
+.btn.secondary{background:var(--surface-2);color:var(--label);border:1px solid var(--sep-op);font-weight:600}
+.btn.tinted{background:var(--acc-soft);color:var(--acc-ink);border:1px solid var(--acc-line)}
 .btn.danger{background:rgba(255,69,58,0.15);background:color-mix(in srgb,var(--red) 15%,transparent);color:var(--red)}
 .btn.ghost,.btn.plain{background:none;color:var(--acc-ink);font-weight:400}
 /* a ghost or plain button is a control: it scales like the others, no fill flash (P13) */
@@ -759,7 +756,7 @@ h4.sec{
   -webkit-backdrop-filter:saturate(180%) blur(10px);backdrop-filter:saturate(180%) blur(10px);
   border-top:var(--hair) solid var(--sep-op);
 }
-:root[data-theme="light"] #tabbar{background:rgba(249,249,251,.94)}
+:root[data-theme="light"] #tabbar{background:rgba(244,238,210,.95)}
 /* 11px: the minimum text size Apple's HIG gives for iOS (11 pt) */
 #tabbar button{
   flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
@@ -988,7 +985,7 @@ h4.sec{
 .search-row{display:flex;gap:8px}
 .search-row>.search{flex:1;min-width:0}
 .search-row>.ex-view-btn{width:46px;height:auto;border-radius:10px;background:var(--surface-2);font-size:var(--fs-title3)}
-:root[data-theme="light"] .search-row>.ex-view-btn{background:rgba(118,118,128,.12)}
+:root[data-theme="light"] .search-row>.ex-view-btn{background:var(--surface-2)}
 .search-row>.ex-view-btn.on,:root[data-theme="light"] .search-row>.ex-view-btn.on{background:var(--acc-soft);color:var(--acc-ink)}
 
 /* ---------------------------------------------------------------- chips -- */
@@ -1160,7 +1157,7 @@ body.chips-dragging *{cursor:inherit}
   pointer-events:none;--icon-stroke:2.1;z-index:1;
 }
 .searchf .field{padding-inline-start:35px;padding-inline-end:36px;background:var(--surface-2);border-radius:10px}
-:root[data-theme="light"] .searchf .field{background:rgba(118,118,128,.12)}
+:root[data-theme="light"] .searchf .field{background:var(--surface-2)}
 .searchf .clear{
   position:absolute;inset-inline-end:8px;width:22px;height:22px;border-radius:50%;
   background:var(--label-3);color:var(--bg);display:flex;align-items:center;
@@ -1169,7 +1166,7 @@ body.chips-dragging *{cursor:inherit}
 /* legacy .search wrapper */
 .search{position:relative}
 .search .input{padding-inline-start:35px;background:var(--surface-2);border-radius:10px}
-:root[data-theme="light"] .search .input{background:rgba(118,118,128,.12)}
+:root[data-theme="light"] .search .input{background:var(--surface-2)}
 .search>svg{
   position:absolute;inset-inline-start:11px;top:50%;transform:translateY(-50%);z-index:1;
   width:16px;height:16px;stroke:var(--label-3);fill:none;stroke-width:2.1;stroke-linecap:round;
@@ -1227,7 +1224,7 @@ body.chips-dragging *{cursor:inherit}
   background:var(--surface-3);border-radius:9px;padding:2px;isolation:isolate;
 }
 .seg>button{flex:1 1 0;min-width:0}
-:root[data-theme="light"] .seg{background:rgba(118,118,128,.12)}
+:root[data-theme="light"] .seg{background:var(--surface-2)}
 .seg-sel{
   position:absolute;z-index:0;top:2px;bottom:2px;inset-inline-start:2px;
   width:calc((100% - 4px)/var(--n));
@@ -1236,7 +1233,7 @@ body.chips-dragging *{cursor:inherit}
   box-shadow:0 3px 8px rgba(0,0,0,.12),0 1px 1px rgba(0,0,0,.06);
   transition:transform var(--med) var(--ease);
 }
-:root[data-theme="light"] .seg-sel{background:#fff}
+:root[data-theme="light"] .seg-sel{background:var(--surface-raised)}
 /* Dark: the chosen segment is raised, a step lighter than its track, as on the iPhone. It used to
    be --surface on a --surface-3 track, darker than the track, so the choice read as a dent pressed
    into the control rather than the piece standing on it (design review 1.4.5). */
@@ -1267,7 +1264,7 @@ body.chips-dragging *{cursor:inherit}
 .seg.seg-scroll>button{flex:1 0 auto;padding-inline:12px;white-space:nowrap;border-radius:7px;transition:background var(--fast),opacity var(--fast)}
 .seg.seg-scroll>.seg-sel{display:none}
 .seg.seg-scroll>button.on{background:var(--surface);box-shadow:0 3px 8px rgba(0,0,0,.12),0 1px 1px rgba(0,0,0,.06)}
-:root[data-theme="light"] .seg.seg-scroll>button.on{background:#fff}
+:root[data-theme="light"] .seg.seg-scroll>button.on{background:var(--surface-raised)}
 :root:not([data-theme="light"]) .seg.seg-scroll>button.on{background:#636366}
 /* Every segment as wide as the widest label (QA 10-05: with flex:1 1 0 the track was sized by the
    labels' sum but split evenly, so "Compact" / "Versteckt" got less than its own width and
@@ -1388,6 +1385,7 @@ body.chips-dragging *{cursor:inherit}
   margin:calc(-1 * (var(--sat) + var(--conn) + 8px)) calc(-1 * var(--pad)) 6px;
   padding:calc(var(--sat) + var(--conn) + 8px) var(--pad) 0;
   background:var(--bg);background:color-mix(in srgb,var(--bg) 94%,transparent);
+  border-bottom:var(--hair) solid var(--sep-op);
   -webkit-backdrop-filter:saturate(180%) blur(10px);backdrop-filter:saturate(180%) blur(10px);
 }
 .whdr.stick .hdr{margin-bottom:12px}
@@ -2477,7 +2475,7 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
   box-shadow:inset 0 0 0 var(--hair) var(--raised-line),0 20px 60px -12px rgba(0,0,0,.5);
   animation:pop .28s var(--ease);
 }
-:root[data-theme="light"] .center{background:#fff}
+:root[data-theme="light"] .center{background:var(--surface-raised)}
 /* a dialog with real content in it (the workout summary) takes the width of the phone */
 .center.wide{width:min(94vw,440px);padding:18px}
 .fin-x{position:sticky;top:0;z-index:2;height:0;display:flex;justify-content:flex-end}
@@ -2896,13 +2894,13 @@ button.mchip{border:none;font:inherit;font-size:var(--fs-caption);cursor:pointer
   --blue-ink:var(--blue);
 }
 :root[data-theme="light"]{
-  --streak-ink:#e06a00; --win-ink:#1a7f37; --frost:#0a7fc4; --frost-soft:rgba(10,127,196,.12);
-  --flame-soft:rgba(255,149,0,.12); --flame-glow:rgba(224,106,0,.22);
-  --gold-ink:#8f5e00;
-  --green-ink:#1a7f37; --orange-ink:#a85200;
-  --red-ink:#d70015;
-  --teal-ink:#0e7490;
-  --blue-ink:#0058c4;
+  --streak-ink:#a64d00; --win-ink:#225f36; --frost:#0a7fc4; --frost-soft:rgba(10,127,196,.12);
+  --flame-soft:rgba(184,97,0,.12); --flame-glow:rgba(166,77,0,.22);
+  --gold-ink:#8a5a00;
+  --green-ink:#225f36; --orange-ink:#9e4e00;
+  --red-ink:#99222d;
+  --teal-ink:#146878;
+  --blue-ink:#185296;
 }
 /* The flame: a warm gradient with a light core; three gentle flickers when it appears, then still. */
 .flame{display:inline-block;flex:none;overflow:visible;vertical-align:-.12em}
@@ -3381,8 +3379,8 @@ button.cal-wk:active{background:var(--press-fill)}
 .wd-ss .ss-label{margin:0 0 8px}
 .wd-ss .wd-ex:last-child{margin-bottom:0}
 .ss-card{
-  border-radius:var(--r-lg);padding:14px;
-  background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--acc-line);
+  border-radius:var(--r-card);padding:14px;
+  background:var(--surface);box-shadow:none;
 }
 .workout-swipe-surface{touch-action:pan-y}
 .workout-swipe-stack{position:relative;isolation:isolate;overflow:hidden}
@@ -3423,21 +3421,15 @@ button.cal-wk:active{background:var(--press-fill)}
 /* minmax(0, …): a grid's default `auto` track is at least as wide as its widest content, so a set
    row whose cells have floors (see .setrow .stp) would widen the whole unit past the screen and
    push the ticks off it. Capped, a row that does not fit overflows its own card instead. */
-.workout-list{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.workout-list{display:flex;flex-direction:column;gap:12px}
 .wl-unit{
-  border-radius:var(--r-lg);padding:14px 14px 4px;
-  background:var(--surface-2);
+  border-radius:var(--r-card);padding:0;
+  background:transparent;
 }
-/* scrolled to when the list opens (#224): clear the sticky header above it. Workout.jsx
-   measures the header (--whdr-h on .workout-list, safe area included) because it grows when
-   the session name wraps; the fallback is the height of a one-line header. */
+/* scrolled to when the list opens (#224): clear the sticky header above it. */
 .wl-unit{scroll-margin-top:calc(var(--whdr-h, var(--sat) + var(--conn) + 80px) + 16px)}
-/* A superset is one unit, so finishing a member and moving to the next scrolls to that member's
-   own row (Workout.jsx), not the unit: the row needs the same clearance under the sticky header,
-   since scroll-margin does not inherit from the .wl-unit around it. Scoped to the list so Cards,
-   which has no pinned header, is untouched. */
 .workout-list .ss-ex,.workout-list .setrow,.workout-list .setrow-side{scroll-margin-top:calc(var(--whdr-h, var(--sat) + var(--conn) + 80px) + 16px)}
-.wl-unit.cur{box-shadow:inset 0 0 0 1.5px var(--acc-line)}
+.wl-unit.cur{box-shadow:none}
 .wl-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 /* The header line is what a finger holds to move the exercise (lib/use-list-reorder.js). */
 .wl-hd{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -3477,7 +3469,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 @media (prefers-reduced-motion:reduce){.wchip::before{transition:background-color 200ms}}
 /* part of the give-back above — one edge for all three insets of a row in the list view */
 @media (max-width:404px){
-  .wl-unit{padding:10px 8px 2px}
+  .wl-unit{padding:0}
 }
 
 /* --- home: today's session row --- */
@@ -4901,48 +4893,13 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 /* The openGym logo (components/BrandLogo.jsx, assets/logo): brand colours whatever the accent, the
    type 700 with tight tracking, the mark 1.07em high with its middle 0.36em over the baseline. */
 .brand-lockup{display:inline-block;font-weight:700;letter-spacing:-.036em;line-height:1.1;white-space:nowrap;unicode-bidi:isolate;direction:ltr}
-.brand-lockup-mark{display:inline-block;height:1.07em;width:calc(1.07em * 352 / 174);vertical-align:-.175em;margin-inline-end:.2em;fill:#a3e635}
+.brand-lockup-mark{display:inline-block;height:1.07em;width:calc(1.07em * 352 / 174);vertical-align:-.175em;margin-inline-end:.2em;fill:var(--acc)}
 .brand-lockup-open{color:#eef1f6}
-.brand-lockup-gym{color:#a3e635}
-:root[data-theme="light"] .brand-lockup-open{color:#12151b}
+.brand-lockup-gym{color:var(--acc-ink)}
+:root[data-theme="light"] .brand-lockup-open{color:var(--label)}
 
 /* Add set / Warm-up / Remove: 44px tall, the leading glyph on the card's content edge; wrapped siblings share the same edge */
 .wk-add{min-height:44px;margin-inline-start:-14px}
-
-/* ---------------------------------------------------- translucency fallbacks -- */
-/* These two blocks must stay the LAST rules in this file. They reuse the plain selectors of the
-   frosted surfaces (#timer, #toast, .pp-pill, ...) with no extra weight, so they only win by coming
-   after them in the cascade; written any earlier, the later base rule puts the blur back
-   (a11y-contrast-transparency.test.js checks this).
-
-   Where backdrop-filter is genuinely unsupported there is no glass either — only the alpha,
-   and the page shows through unblurred, which is the worst of both. Older Android WebViews
-   never had it, and "reduce transparency" accessibility settings drop it. Those surfaces go
-   fully opaque instead. Keep this in sync with the rules above. */
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-  #tabbar{background:var(--bg-el)}
-  :root[data-theme="light"] #tabbar{background:#f9f9fb}
-  #timer{background:var(--surface-raised)}
-  #toast{background:var(--surface-2)}
-}
-/* The setting itself, read directly. The @supports fallback above only fires where backdrop-filter
-   is missing; a browser that has it keeps the bars see-through even with Reduce Transparency on.
-   Same opaque fills, on every translucent surface. */
-@media (prefers-reduced-transparency: reduce){
-  .lay-row.held{box-shadow:0 0 0 1px var(--separator)}
-  #tabbar,#timer,#toast,.conn-bar,.whdr.stick,.stats-index,.tr-bulk,.gl-sticky,body::before{-webkit-backdrop-filter:none;backdrop-filter:none}
-  .pp-pill{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(0,0,0,.78)}
-  .tr-bulk{background:var(--bg-el)}
-  #tabbar{background:var(--bg-el)}
-  :root[data-theme="light"] #tabbar{background:#f9f9fb}
-  #timer{background:var(--surface-raised)}
-  #toast{background:var(--surface-2)}
-  .conn-bar,.whdr.stick,.stats-index,.gl-sticky,body::before{background:var(--bg)}
-  /* The badges over an animation and the dim behind a sheet: no frost, and the badge gets a
-     darker pill so its white text no longer depends on what the picture shows behind it. */
-  .exmedia .gifhint,.exmedia .giftoggle,.mback{-webkit-backdrop-filter:none;backdrop-filter:none}
-  .exmedia .gifhint,.exmedia .giftoggle{background:rgba(0,0,0,.8)}
-}
 
 /* #1037: the language on the first screen (components/LanguageChip.jsx), top corner, clear of the
    notch and any connection banner (--conn). The button's own ::before already widens the hit area;
@@ -4973,3 +4930,805 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 
 /* The e1RM range stays on one line (QA 12-13: "(87–" / "92.6)" split at 390). */
 .e1-range { white-space: nowrap; }
+
+/* ============================================================================
+   CleanGym custom styles (unified borders, spacing, responsive 320px–desktop)
+   ========================================================================== */
+
+/* Floating active workout resume bar above 3-tab bar */
+.wk-resume-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  width: min(calc(100% - 2 * var(--pad)), 528px);
+  margin: 0 auto;
+  bottom: calc(66px + var(--sab));
+  z-index: 49;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--r-card);
+  background: var(--surface-raised);
+  border: 1px solid var(--acc-line);
+  box-shadow: 0 8px 24px -10px rgba(0, 0, 0, .26);
+  color: var(--label);
+  text-align: start;
+  transition: transform var(--fast) var(--ease);
+}
+.wk-resume-bar:active { transform: scale(.985); }
+.wk-resume-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--acc);
+  flex: none;
+  box-shadow: 0 0 0 4px var(--acc-soft);
+}
+.wk-resume-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.wk-resume-title { font-size: var(--fs-subhead); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wk-resume-sub { font-size: var(--fs-caption); color: var(--label-2); }
+.wk-resume-time { font-size: var(--fs-footnote); font-variant-numeric: tabular-nums; font-weight: 600; color: var(--acc-ink); flex: none; }
+.wk-resume-cta { font-size: var(--fs-caption); font-weight: 600; padding: 5px 10px; border-radius: 999px; background: var(--acc); color: var(--on-acc); flex: none; }
+body.has-resume-bar #app { padding-bottom: calc(154px + var(--sab)); }
+
+/* Centered 3-tab bottom bar */
+#tabbar.tabbar-3 {
+  display: block;
+  padding: 6px 12px calc(6px + var(--sab));
+}
+.tabbar-inner {
+  max-width: 560px;
+  width: 100%;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 4px;
+}
+#tabbar.tabbar-3 button { padding: 2px 0; gap: 2px; }
+#tabbar.tabbar-3 button .tab-ic {
+  padding: 3px 16px;
+  border-radius: 999px;
+  transition: background var(--fast) var(--ease);
+}
+#tabbar.tabbar-3 button.on .tab-ic { background: var(--acc-soft); }
+
+/* Focused Home screen */
+.home-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  margin: calc(-1 * (var(--sat) + var(--conn) + 8px)) calc(-1 * var(--pad)) 12px;
+  padding: calc(var(--sat) + var(--conn) + 12px) var(--pad) 12px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--card-border);
+  display: flex;
+  align-items: center;
+}
+.home-topbar-title {
+  margin: 0;
+  font-size: var(--fs-title2);
+  font-weight: 800;
+  letter-spacing: var(--ls-title);
+  line-height: 1.15;
+  color: var(--label);
+}
+.home-clean .hdr { margin-bottom: 12px; }
+.home-plan-strip { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.home-hero {
+  padding: 16px;
+  margin-bottom: 10px;
+  border: 1px solid var(--card-border);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+.home-hero-active { border-color: var(--acc-line); }
+.home-hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--acc-ink);
+  margin-bottom: 4px;
+}
+.home-hero-title {
+  font-size: var(--fs-title2);
+  font-weight: 700;
+  letter-spacing: -.02em;
+  line-height: 1.18;
+  overflow-wrap: break-word;
+}
+.home-hero-sub { font-size: var(--fs-subhead); color: var(--label-2); margin-top: 2px; }
+.home-hero-exlist {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--r);
+  border: 1px solid var(--sep-op);
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--fs-subhead);
+  color: var(--label);
+}
+.home-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.home-start-btn {
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  justify-content: center;
+  gap: 8px;
+  font-size: var(--fs-callout);
+  font-weight: 600;
+  padding: 12px 16px;
+  border-radius: var(--r-card);
+}
+.home-swap-link {
+  display: block;
+  width: 100%;
+  text-align: center;
+  margin-top: 2px;
+  padding: 4px 0;
+  font-size: var(--fs-footnote);
+  font-weight: 500;
+  color: var(--label-2);
+}
+.home-empty-btn {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 0;
+  margin-bottom: 0;
+  justify-content: center;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--card-border);
+  color: var(--label);
+  font-size: var(--fs-subhead);
+  font-weight: 600;
+  padding: 12px 16px;
+  border-radius: var(--r-card);
+}
+.home-empty-btn:active { background: var(--surface-2); }
+.home-past { margin-top: 6px; }
+.home-past-h { font-size: var(--fs-title3); font-weight: 700; margin: 0; }
+.home-past-list { display: flex; flex-direction: column; gap: 10px; }
+.past-card {
+  display: block;
+  width: 100%;
+  text-align: start;
+  padding: 14px 16px;
+  margin: 0;
+  border: 1px solid var(--card-border);
+  border-radius: var(--r-card);
+  transition: transform var(--fast) var(--ease);
+}
+.past-card:active { transform: scale(var(--press-scale-card)); }
+.past-name { font-size: var(--fs-body); font-weight: 600; color: var(--label); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.past-date { font-size: var(--fs-caption); color: var(--label-2); flex: none; }
+.past-meta { display: flex; flex-wrap: wrap; gap: 6px 10px; margin-top: 5px; font-size: var(--fs-footnote); color: var(--acc-ink); font-weight: 500; }
+.past-meta > span + span::before { content: '·'; margin-inline-end: 10px; color: var(--label-3); }
+.past-exs { margin-top: 6px; font-size: var(--fs-caption); color: var(--label-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Continuous Workout Sheet: unified Exercise Cards, Drop Sub-rows, Fused Supersets */
+.swrow.swrow-card {
+  border-radius: var(--r-card);
+  border: 1px solid var(--card-border);
+  background: var(--surface);
+  overflow: hidden;
+}
+.wl-unit.cur > .swrow.swrow-card { border-color: var(--acc-line); }
+.wl-unit.is-held {
+  z-index: 15;
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, .34), 0 0 0 2px var(--acc);
+  border-radius: var(--r-card);
+}
+.wl-summary-card {
+  width: 100%;
+  padding: 14px 16px;
+  background: var(--surface);
+  color: var(--label);
+}
+.wk-ex-card {
+  padding: 14px;
+  background: var(--surface);
+  min-width: 0;
+}
+.wk-ex-hd {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.wk-ex-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--label-2);
+  font-size: var(--fs-caption2);
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.wk-sets {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: var(--hair) solid var(--sep);
+}
+.wk-card-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+.wk-card-actions .wk-add {
+  width: 100%;
+  margin: 0;
+  min-height: 42px;
+  padding: 9px 10px;
+  justify-content: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--fs-footnote);
+  border-radius: var(--r-sm);
+}
+@media (max-width: 380px) {
+  .wk-ex-card { padding: 12px 10px; }
+  .ss-card { padding: 12px 10px; }
+}
+
+.setrow .n.n-fail { background: color-mix(in srgb, var(--red) 18%, transparent); color: var(--red-ink); font-weight: 700; }
+.setrow .n.n-warm { background: color-mix(in srgb, var(--orange) 18%, transparent); color: var(--orange-ink); font-weight: 700; }
+.setrow .n.n-drop { background: var(--acc-soft); color: var(--acc-ink); font-weight: 700; }
+.setrow .n.n-rir { box-shadow: inset 0 0 0 1.5px var(--acc-line); }
+
+/* Drop Set sub-row: visually tucked via left accent bar + compact badge, zero horizontal overflow */
+.setrow.drop-sub {
+  margin-inline-start: 0;
+  padding-inline: 8px 0;
+  padding-block: 5px;
+  background: color-mix(in srgb, var(--surface-2) 55%, transparent);
+  border-inline-start: 3px solid var(--acc);
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+}
+.setrow.drop-sub .n {
+  width: 20px;
+  height: 20px;
+  font-size: var(--fs-caption2);
+}
+
+/* Visually fused Superset card inside outer .swrow.swrow-card */
+.ss-card {
+  border: 0;
+  border-inline-start: 4px solid var(--acc);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  padding: 14px;
+  box-shadow: none;
+}
+.ss-card .ss-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: var(--hair) solid var(--sep);
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  color: var(--acc-ink);
+  text-align: start;
+}
+.ss-card .wk-ex-card { padding: 0; background: transparent; }
+.ss-card .ss-ex + .ss-ex {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--sep);
+}
+
+/* Rest time pill in RoutineEdit */
+.re-rest-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: var(--fs-caption);
+  font-variant-numeric: tabular-nums;
+  background: var(--surface-2);
+  border: 1px solid var(--sep-op);
+  color: var(--label-2);
+  flex: none;
+  white-space: nowrap;
+}
+.re-rest-pill .icn { font-size: .85rem; }
+
+/* Folder-based Plan view + Loose workouts + Fade-out See more */
+.plan-section { margin-bottom: 22px; }
+.plan-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.plan-sec-title { font-size: var(--fs-title3); font-weight: 700; margin: 0; color: var(--label); }
+.plan-sec-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--sep-op);
+  color: var(--label-2);
+  font-size: var(--fs-caption2);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.loose-list { display: flex; flex-direction: column; gap: 10px; }
+.loose-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 12px;
+  background: var(--surface);
+  min-width: 0;
+}
+.loose-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: start;
+  color: var(--label);
+}
+.loose-text { flex: 1; min-width: 0; }
+.loose-play {
+  width: 34px;
+  height: 34px;
+  font-size: .95rem;
+  background: var(--acc-soft);
+  color: var(--acc-ink);
+  border-color: var(--acc-line);
+}
+.fade-peek {
+  position: relative;
+  max-height: 76px;
+  overflow: hidden;
+  border-radius: var(--r-card);
+  cursor: pointer;
+}
+.fade-peek.fade-peek-plan { max-height: 92px; }
+.fade-peek.fade-peek-past { max-height: 68px; }
+.fade-peek-inner { pointer-events: none; user-select: none; }
+.fade-peek-veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    color-mix(in srgb, var(--bg) 72%, transparent) 52%,
+    var(--bg) 96%
+  );
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 6px;
+}
+.fade-more-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--surface-raised);
+  border: 1px solid var(--card-border);
+  color: var(--acc-ink);
+  font-size: var(--fs-footnote);
+  font-weight: 600;
+  box-shadow: 0 4px 14px -4px rgba(0, 0, 0, .18);
+}
+.fade-more-btn .icn { font-size: .9rem; }
+.fade-less-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  align-self: center;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: var(--fs-footnote);
+  font-weight: 600;
+  color: var(--label-2);
+  background: transparent;
+}
+.fade-less-btn:active { background: var(--surface-2); }
+.fade-less-btn .icn { font-size: .9rem; }
+
+.plan-folders { display: flex; flex-direction: column; gap: 12px; }
+.cg-plan-folder { display: block; width: 100%; padding: 16px; margin: 0; border: 1px solid var(--card-border); border-radius: var(--r-card); }
+.cg-plan-folder.active { border-color: var(--acc-line); }
+.pf-iconbtn { width: 34px; height: 34px; font-size: 1rem; }
+.pf-head { display: flex; align-items: center; gap: 10px; cursor: pointer; min-width: 0; }
+.pf-ico {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--acc-soft);
+  color: var(--acc-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  flex: none;
+}
+.pf-main { flex: 1; min-width: 0; }
+.pf-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pf-title { font-size: var(--fs-body); font-weight: 700; color: var(--label); overflow-wrap: break-word; }
+.pf-active-tag { font-size: var(--fs-caption2); padding: 2px 8px; }
+.pf-sub { font-size: var(--fs-footnote); color: var(--label-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+.pf-meta { font-size: var(--fs-caption); color: var(--acc-ink); margin-top: 2px; font-weight: 500; }
+.pf-body { margin-top: 12px; padding-top: 12px; border-top: var(--hair) solid var(--sep); }
+.pf-list {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-2);
+  border-radius: var(--r);
+  border: 1px solid var(--sep-op);
+  overflow: hidden;
+}
+.pf-swrow { border-radius: 0; }
+.pf-swrow + .pf-swrow { border-top: var(--hair) solid var(--sep); }
+.pf-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 0;
+  background: var(--surface-2);
+  color: var(--label);
+}
+.pf-item:active { background: var(--surface-3); }
+.pf-item-name { display: block; font-size: var(--fs-subhead); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-item-sub { display: block; font-size: var(--fs-caption); color: var(--label-2); }
+.pf-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+.pf-actions .btn { width: 100%; min-width: 0; margin: 0; padding: 9px 10px; justify-content: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-footnote); }
+.pf-actions .btn > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+.ps-block { margin-top: 14px; padding-top: 12px; border-top: var(--hair) solid var(--sep); }
+.ps-day-row { display: flex; align-items: flex-start; gap: 8px; padding: 6px 0; }
+.ps-day-lbl { width: 42px; flex: none; font-size: var(--fs-footnote); font-weight: 600; color: var(--label-2); padding-top: 5px; }
+.ps-day-chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; min-width: 0; }
+.ps-seq { display: flex; flex-direction: column; gap: 6px; }
+.ps-seq-item { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: var(--r-sm); background: var(--surface-2); border: 1px solid var(--sep-op); font-size: var(--fs-subhead); }
+.ps-seq-num { width: 20px; font-weight: 700; color: var(--acc-ink); flex: none; }
+
+/* Workout Calendar: pixel-aligned fixed-height grid */
+.wcal { padding: 16px; margin-bottom: 12px; border: 1px solid var(--card-border); border-radius: var(--r-card); }
+.wcal-hd { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.wcal-title-wrap { min-width: 0; }
+.wcal-title { font-size: var(--fs-body); font-weight: 700; margin: 0; }
+.wcal-sub { font-size: var(--fs-caption); color: var(--label-2); margin-top: 2px; overflow-wrap: break-word; }
+.wcal-nav { width: 32px; height: 32px; }
+.wcal-month { font-size: var(--fs-subhead); font-weight: 600; text-align: center; margin: 12px 0 8px; text-transform: capitalize; }
+.wcal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.wcal-days { padding: 0 4px 4px; }
+.wcal-dow { text-align: center; font-size: var(--fs-caption2); color: var(--label-2); font-weight: 600; }
+.wcal-body { display: flex; flex-direction: column; gap: 2px; }
+.wcal-week { position: relative; border-radius: 10px; padding: 3px; border: 1px solid transparent; }
+.wcal-week.deload { background: color-mix(in srgb, var(--orange) 13%, transparent); border-color: color-mix(in srgb, var(--orange) 45%, transparent); border-style: dashed; }
+.wcal-deload-tag { display: block; font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--orange-ink); padding: 0 4px 2px; }
+.wcal-cell {
+  height: 38px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-radius: 8px;
+  font-size: var(--fs-caption);
+  color: var(--label);
+  position: relative;
+}
+.wcal-cell-blank { padding: 0; pointer-events: none; }
+.wcal-cell.today { box-shadow: inset 0 0 0 1.5px var(--acc); font-weight: 700; }
+.wcal-cell.done { background: var(--acc-soft); color: var(--acc-ink); font-weight: 700; }
+.wcal-cell.scheduled { background: var(--surface-2); }
+.wcal-num { line-height: 1; font-variant-numeric: tabular-nums; }
+.wcal-dots { display: flex; gap: 2px; height: 5px; align-items: center; }
+.wcal-dot { width: 5px; height: 5px; border-radius: 50%; display: inline-block; }
+.wcal-dot.done { background: var(--acc); }
+.wcal-dot.sched { border: 1.5px solid var(--acc); background: transparent; }
+.wcal-legend { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin-top: 10px; padding-top: 10px; border-top: var(--hair) solid var(--sep-op); font-size: var(--fs-caption2); color: var(--label-2); }
+.wcal-legend > span { display: inline-flex; align-items: center; gap: 5px; }
+.wcal-swatch.deload { width: 10px; height: 10px; border-radius: 3px; background: color-mix(in srgb, var(--orange) 22%, transparent); border: 1px dashed var(--orange); display: inline-block; }
+
+/* Profile page */
+.prof-head { align-items: center; }
+.prof-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--acc);
+  color: var(--on-acc);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--fs-title3);
+  font-weight: 700;
+  flex: none;
+}
+.prof-quick { padding: 16px; margin-bottom: 12px; border: 1px solid var(--card-border); border-radius: var(--r-card); }
+.prof-quick-hd { font-size: var(--fs-caption); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--label-2); margin-bottom: 10px; }
+.prof-quick-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.prof-qbtn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: var(--r);
+  border: 1px solid var(--sep-op);
+  background: var(--surface-2);
+  color: var(--label);
+  font-size: var(--fs-subhead);
+  font-weight: 500;
+}
+.prof-qbtn > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prof-qbtn .icn { color: var(--acc-ink); flex: none; }
+.prof-qbtn:active { background: var(--surface-3); }
+.prof-qbtn-wide { grid-column: 1 / -1; justify-content: flex-start; }
+.prof-qbtn-wide .chev { margin-inline-start: auto; color: var(--label-2); }
+.prof-cal-empty { padding: 16px; margin-bottom: 12px; border: 1px solid var(--card-border); border-radius: var(--r-card); }
+
+/* ----------------------------------------------------- workout location -- */
+.whdr-loc {
+  color: var(--acc-ink);
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.whdr-loc > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.whdr-loc.empty { color: var(--label-3); }
+
+.fin-loc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 34px;
+  margin: 0 auto 12px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--card-border);
+  font-size: var(--fs-footnote);
+  font-weight: 500;
+  color: var(--label);
+  cursor: pointer;
+}
+.fin-loc-btn .icn, .fin-loc-btn svg { width: 14px; height: 14px; color: var(--acc-ink); flex: none; }
+.fin-loc-btn > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fin-loc-btn .fin-loc-edit { width: 12px; height: 12px; color: var(--label-2); margin-inline-start: 2px; }
+.fin-loc-btn.is-empty { color: var(--label-2); }
+.fin-loc-btn:active { background: var(--surface-3); }
+
+.wd-loc {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  margin-bottom: 6px;
+  font-size: var(--fs-footnote);
+  color: var(--label-2);
+}
+.wd-loc .icn, .wd-loc svg { width: 13px; height: 13px; color: var(--acc-ink); flex: none; }
+.wd-loc > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.home-hero-cal-sep {
+  height: 1px;
+  background: var(--card-border);
+  margin: 14px -16px 12px;
+}
+.wcal-embedded {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.wcal-emb-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.wcal-month-emb {
+  margin: 0;
+  text-align: start;
+  font-size: var(--fs-subhead);
+  font-weight: 700;
+}
+.wcal-today-btn {
+  padding: 4px 10px;
+  min-height: 28px;
+  border-radius: 999px;
+  border: 1px solid var(--card-border);
+  background: var(--surface-2);
+  color: var(--acc-ink);
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  cursor: pointer;
+}
+.wcal-today-btn:active { background: var(--surface-3); }
+.wcal-cell.selected {
+  background: var(--acc);
+  color: var(--on-acc);
+  font-weight: 700;
+  box-shadow: none;
+}
+.wcal-cell.selected .wcal-dot.done { background: var(--on-acc); }
+.wcal-cell.selected .wcal-dot.sched { border-color: var(--on-acc); }
+
+.past-loc {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  font-size: var(--fs-caption);
+  color: var(--label-2);
+  min-width: 0;
+}
+.past-loc .icn, .past-loc svg { width: 13px; height: 13px; color: var(--acc-ink); flex: none; }
+.past-loc > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.loc-sheet-form { display: flex; flex-direction: column; gap: 10px; }
+.loc-sheet-input-row { display: flex; gap: 8px; align-items: stretch; }
+.loc-sheet-input-row .input { flex: 1; min-width: 0; }
+.loc-sheet-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-footnote);
+  color: var(--label-2);
+  min-height: 36px;
+  cursor: pointer;
+}
+.loc-sheet-check input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--acc);
+  flex: none;
+}
+.loc-sheet-sec {
+  margin: 14px 0 6px;
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--label-2);
+}
+.loc-sheet-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--card-border);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  overflow: hidden;
+}
+.loc-sheet-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px 0 0;
+  min-height: 46px;
+  border-top: 1px solid var(--card-border);
+}
+.loc-sheet-row:first-child { border-top: 0; }
+.loc-sheet-pick {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  min-height: 46px;
+  background: none;
+  border: 0;
+  color: var(--label);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.loc-sheet-pick:active { background: var(--surface-2); }
+.loc-sheet-pick .icn, .loc-sheet-pick svg { width: 16px; height: 16px; color: var(--acc-ink); flex: none; }
+.loc-sheet-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.loc-sheet-check-mark { color: var(--acc-ink); flex: none; }
+.loc-default-tag {
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  background: var(--surface-3);
+  color: var(--acc-ink);
+}
+.loc-sheet-del {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--label-2);
+  cursor: pointer;
+}
+.loc-sheet-del:active { background: var(--surface-2); color: var(--danger); }
+
+/* ---------------------------------------------------- translucency fallbacks -- */
+/* These two blocks must stay the LAST rules in this file. They reuse the plain selectors of the
+   frosted surfaces (#timer, #toast, .pp-pill, ...) with no extra weight, so they only win by coming
+   after them in the cascade; written any earlier, the later base rule puts the blur back
+   (a11y-contrast-transparency.test.js checks this).
+
+   Where backdrop-filter is genuinely unsupported there is no glass either — only the alpha,
+   and the page shows through unblurred, which is the worst of both. Older Android WebViews
+   never had it, and "reduce transparency" accessibility settings drop it. Those surfaces go
+   fully opaque instead. Keep this in sync with the rules above. */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  #tabbar{background:var(--bg-el)}
+  :root[data-theme="light"] #tabbar{background:var(--bg-el)}
+  #timer{background:var(--surface-raised)}
+  #toast{background:var(--surface-2)}
+}
+/* The setting itself, read directly. The @supports fallback above only fires where backdrop-filter
+   is missing; a browser that has it keeps the bars see-through even with Reduce Transparency on.
+   Same opaque fills, on every translucent surface. */
+@media (prefers-reduced-transparency: reduce){
+  .lay-row.held{box-shadow:0 0 0 1px var(--separator)}
+  #tabbar,#timer,#toast,.conn-bar,.whdr.stick,.stats-index,.tr-bulk,.gl-sticky,body::before{-webkit-backdrop-filter:none;backdrop-filter:none}
+  .pp-pill{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(0,0,0,.78)}
+  .tr-bulk{background:var(--bg-el)}
+  #tabbar{background:var(--bg-el)}
+  :root[data-theme="light"] #tabbar{background:var(--bg-el)}
+  #timer{background:var(--surface-raised)}
+  #toast{background:var(--surface-2)}
+  .conn-bar,.whdr.stick,.stats-index,.gl-sticky,body::before{background:var(--bg)}
+  /* The badges over an animation and the dim behind a sheet: no frost, and the badge gets a
+     darker pill so its white text no longer depends on what the picture shows behind it. */
+  .exmedia .gifhint,.exmedia .giftoggle,.mback{-webkit-backdrop-filter:none;backdrop-filter:none}
+  .exmedia .gifhint,.exmedia .giftoggle{background:rgba(0,0,0,.8)}
+}

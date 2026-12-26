@@ -65,7 +65,7 @@ export function markWatchSeen(storage = globalThis.localStorage) {
   try { storage?.setItem(WATCH_SEEN_KEY, 'true') } catch { /* seen again next time */ }
 }
 
-/** Whether a Garmin with the openGym app was there the last time the link looked. */
+/** Whether a Garmin with the CleanGym app was there the last time the link looked. */
 export function readGarminLink(storage = globalThis.localStorage) {
   return read(GARMIN_LINK_KEY, storage) === true
 }
@@ -124,7 +124,7 @@ export const settingsForWatch = (p = readWatchPrefs(), health = false) => ({ hea
  *   checking   still asking the phone
  *   starting   the phone's link to the watch is not up yet (right after launch): nothing known
  *   unpaired   no Apple Watch paired with this iPhone
- *   missing    a watch is paired, openGym is not on it
+ *   missing    a watch is paired, CleanGym is not on it
  *   silent     the app is on the watch but has never checked in: it was never opened
  *   live       the watch app is there right now (open, or running a workout)
  *   away       installed and heard from before, not there right now: closed, asleep or out of reach
@@ -165,7 +165,7 @@ const CHIP = { synced: 'ok', sending: 'sync', unknown: 'warn', off: 'idle' }
 /**
  * The status pill on top of Settings → Apple Watch and → Wear OS watch (components/WatchPill.jsx),
  * from the page's link state (watchLinkState's words) and routinesSync's answer: its tone ('ok',
- * 'busy', 'warn', 'idle'), its one word, and three marks: paired, openGym on the watch, the routines.
+ * 'busy', 'warn', 'idle'), its one word, and three marks: paired, CleanGym on the watch, the routines.
  */
 export function watchPill (link, routines) {
   const r = CHIP[routines] || 'idle'

@@ -78,13 +78,13 @@ export default function Assistants() {
       <button className="iconbtn" data-back="/settings" onClick={() => nav(-1)} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
       <div style={{ flex: 1, marginInlineStart: 12 }}><h1>{t('Use your subscription')}</h1></div>
     </div>
-    <p className="as-lead">{t('Already paying for Claude, ChatGPT or Gemini? Add openGym to that app as a connector. It reads your training and writes routines, on the plan you already have. No API key, no second bill.')}</p>
+    <p className="as-lead">{t('Already paying for Claude, ChatGPT or Gemini? Add CleanGym to that app as a connector. It reads your training and writes routines, on the plan you already have. No API key, no second bill.')}</p>
 
     {!mcp ? <Unavailable user={user} config={config} nav={nav} /> : <>
       <Section title={t('Your server address')} footer={reach === 'public'
         ? t('Paste it where the app asks for a connector or MCP server URL.')
         : <span className="as-warn">{reach === 'http'
-          ? t('This address is plain http. The assistants only connect over https, so put openGym behind https first.')
+          ? t('This address is plain http. The assistants only connect over https, so put CleanGym behind https first.')
           : t('This address only works on your home network. The assistant calls from the internet, so it needs a public https address, like a Cloudflare tunnel or a reverse proxy.')}</span>}>
         <div className="as-addr">
           <code translate="no">{address}</code>
@@ -148,7 +148,7 @@ function Unavailable({ user, config, nav }) {
   const toast = useUI(s => s.toast)
   const why = !user
     ? (MOBILE
-      ? t('Claude, ChatGPT and Gemini reach openGym over the internet, so they need an openGym server to talk to. This phone keeps your data to itself, so there is nothing for them to connect to yet.')
+      ? t('Claude, ChatGPT and Gemini reach CleanGym over the internet, so they need an CleanGym server to talk to. This phone keeps your data to itself, so there is nothing for them to connect to yet.')
       : t('Sign in first: the assistant connects to your profile on this server.'))
     : config == null ? t('Loading…')
       : t('Connectors are switched off on this server. Its admin adds COMPOSE_PROFILES=mcp and MCP=on to the .env and restarts it.')
@@ -164,11 +164,11 @@ function Unavailable({ user, config, nav }) {
   }
   return <>
     <div className="as-none" role="note"><Icon name="info" /><p>{why}</p></div>
-    <Section title={t('What works right now')} footer={t('These run the openGym Coach with an AI of your choice. Nothing goes through a server of ours.')}>
+    <Section title={t('What works right now')} footer={t('These run the CleanGym Coach with an AI of your choice. Nothing goes through a server of ours.')}>
       <Row icon="sparkles" iconTint="var(--indigo)" title={t('Sign in with OpenRouter')} subtitle={t('One sign-in for Claude, GPT, Gemini and more')} accessory="chevron" onClick={setup} />
       <Row icon="key" iconTint="var(--orange)" title={t('Use an API key')} subtitle={t('Got Claude Max? Your plan includes monthly API credits for a key.')} accessory="chevron" onClick={setup} />
       <Row icon="house" iconTint="var(--teal)" title={t('A model on your network')} subtitle={t('Ollama or LM Studio at home, nothing leaves your Wi-Fi')} accessory="chevron" onClick={setup} />
-      <Row icon="rocket" iconTint="var(--purple)" title={t('Run your own openGym server')} subtitle={t('Then the connectors work too. About ten minutes with Docker.')} accessory="chevron" onClick={() => open(SELF_HOSTING_DOCS)} />
+      <Row icon="rocket" iconTint="var(--purple)" title={t('Run your own CleanGym server')} subtitle={t('Then the connectors work too. About ten minutes with Docker.')} accessory="chevron" onClick={() => open(SELF_HOSTING_DOCS)} />
     </Section>
   </>
 }

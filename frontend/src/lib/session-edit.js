@@ -31,8 +31,8 @@ const keyOf = w => (w?.id != null ? w.id : legacySyncKey(w))
 // another device wrote. Save takes the draft's value only where the editor changed it, so an
 // editor opened on an old note does not write that old note back over a newer one, or delete a
 // note written meanwhile. The note is compared as the finish writes it, trimmed.
-const SESSION_FIELDS = ['note', 'name', 'bw']
-const sessionField = (w, k) => (k === 'note' ? (w?.note || '').trim() : (w?.[k] ?? null))
+const SESSION_FIELDS = ['note', 'name', 'bw', 'location']
+const sessionField = (w, k) => (k === 'note' || k === 'location' ? (w?.[k] || '').trim() : (w?.[k] ?? null))
 
 // The same data whatever order its keys were written in. A key holding undefined is no key, as it
 // is once the record is stored.

@@ -239,7 +239,7 @@ export async function enableHealth(S) {
 }
 
 /**
- * Turning it off stops the writing. With `removeWritten`, what openGym wrote is taken out of
+ * Turning it off stops the writing. With `removeWritten`, what CleanGym wrote is taken out of
  * Health Connect too; without it, it stays there as the user's own data. Rejects when the
  * removal fails, and then stays on, so nothing is left behind that the phone forgot it wrote.
  */

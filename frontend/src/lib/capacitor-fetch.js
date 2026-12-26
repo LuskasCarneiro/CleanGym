@@ -13,7 +13,7 @@
 // signal, and a response with ok/status/text()/json().
 import { logRequest } from './net-log.js'
 
-const USER_AGENT = 'openGym/' + (typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev') + ' (+https://opengym.ch)'
+const USER_AGENT = 'CleanGym/' + (typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev') + ' (+https://github.com/LuskasCarneiro/CleanGym)'
 
 export async function nativeFetch(url, init = {}) {
   let cap = null

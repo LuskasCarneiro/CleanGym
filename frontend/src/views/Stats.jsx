@@ -20,7 +20,6 @@ import { bwSheet, goalSheet, calendarSheet, dayOverrideSheet, workoutDetailSheet
 import LineChart from '../components/LineChart.jsx'
 import WeightRate from '../components/WeightRate.jsx'
 import Heatmap from '../components/Heatmap.jsx'
-import { SeasonDeco } from '../components/Seasonal.jsx'
 import Icon from '../components/Icon.jsx'
 import { StreakCard } from '../components/Streak.jsx'
 import { ChallengesStatsCard } from '../components/Challenges.jsx'
@@ -33,6 +32,7 @@ import { streakInfo } from '../lib/streak.ts'
 import { reportSheet } from '../components/ReportSheet.jsx'
 import { muscleTargetsSheet } from '../components/WeeklySets.jsx'
 import { TARGET_MUSCLES, targetOf, statusOf } from '../lib/muscle-targets.js'
+import { activePlanOf } from '../lib/plans.js'
 import { BarRow, StackBar, ChartLegend } from '../components/StatBars.jsx'
 import { StrengthLevelsCard } from '../components/StrengthLevel.jsx'
 import { strengthLevels } from '../lib/strength-level.js'
@@ -592,6 +592,7 @@ export function StatsIndex({ sections }) {
 }
 
 export default function Stats() {
+  const user = useStore(s => s.user)
   const nav = useNavigate()
   // Exercises kept out of progression are kept out of the statistics too (lib/counted-log.js).
   // What only says you trained that day, the Activity heatmap by time and Recent workouts, reads
@@ -974,12 +975,10 @@ export default function Stats() {
       {S.bodyweight.length > 0 && <div className="row" style={{ justifyContent: 'flex-end', marginTop: 4 }}>
         <Button size="sm" variant="ghost" trailingIcon="chevronRight" onClick={weighInsSheet}>{t('All weigh-ins')}</Button>
       </div>}
-      <SeasonDeco spot="stats-web" />
     </div> },
       { id: 'links', node: statsLinks }]
   const liftsItems = [
       { id: 'progress', node: <div className="card" data-tour="stats-records">
-      <SeasonDeco spot="stats-peek" />
       <h2>{t('Exercise progress')}</h2>
       {exHist.length ? <>
         {/* What to chart, as one grouped list: the exercise, then the chart of it. */}
@@ -1086,7 +1085,7 @@ export default function Stats() {
       {/* Everything ever lifted (Discord): imports included, warm-ups only when the profile
           counts them (#719). */}
       {/* With the rest of the all-time sums under it (Discord, 10-22), and a size to picture. */}
-      {lifetime > 0 && <div className="tile wide" data-lifetime-volume><SeasonDeco spot="stats-tile" /><div className="l">{t('Lifted in total')}</div><div className="v">{fmtVol(Math.round(lifetime), S.unit)}</div>
+      {lifetime > 0 && <div className="tile wide" data-lifetime-volume><div className="l">{t('Lifted in total')}</div><div className="v">{fmtVol(Math.round(lifetime), S.unit)}</div>
         <div className="small muted lifetime-sub" data-lifetime-totals>{[tn('{0} workout', '{0} workouts', totals.workouts), tn('{0} set', '{0} sets', totals.sets), ...(totals.hours >= 1 ? [t('{0} h', fmtNum(Math.round(totals.hours)))] : [])].join(' · ')}</div>
         {likeness && <div className="small lifetime-like">{likeness}</div>}
       </div>}
@@ -1099,7 +1098,6 @@ export default function Stats() {
       // Cardio minutes a week, with a goal if you set one (D#84).
       { id: 'cardio', node: workouts.length > 0 && <CardioWeekCard S={S} /> },
       { id: 'activity', node: <div className="card">
-      <SeasonDeco spot="stats-heatmap" />
       <h2>{t('Activity (last 12 months)')}</h2>
       <Heatmap
         S={S.heatmapMetric === 'vol' ? S : logS}
@@ -1135,12 +1133,46 @@ export default function Stats() {
     </section>,
   }
 
-  return <>
-    <div className="hdr"><SeasonDeco spot="stats-hdr" /><div><h1>{t('Stats')}</h1><div className="sub">{t('Progress & history')}</div></div>
+  const activePlan = activePlanOf(S)
+  const displayName = user?.name || t('CleanGym Profile')
+  const initial = (user?.name || 'C').trim().charAt(0).toUpperCase()
+  return <div className="narrow">
+    <div className="hdr prof-head">
+      <div className="row" style={{ gap: 12, minWidth: 0 }}>
+        <div className="prof-avatar" aria-hidden="true">{initial}</div>
+        <div style={{ minWidth: 0 }}>
+          <h1>{displayName}</h1>
+          <div className="sub">{activePlan ? activePlan.name : t('Profile & progress')}</div>
+        </div>
+      </div>
       <div className="row" style={{ gap: 8 }}>
         <button className="iconbtn" onClick={reportSheet} aria-label={t('Performance report')} title={t('Performance report')}><Icon name="note" /></button>
-        <button className="iconbtn" data-tour="stats-history" onClick={() => nav('/history')} aria-label={t('History')}><Icon name="history" /></button>
-      </div></div>
+        <button className="iconbtn" data-tour="stats-history" onClick={() => nav('/history')} aria-label={t('History')} title={t('History')}><Icon name="history" /></button>
+        <button className="iconbtn" data-tour="settings-gear" onClick={() => nav('/settings')} aria-label={t('Settings')} title={t('Settings')}><Icon name="gear" /></button>
+      </div>
+    </div>
+
+    {/* Personalization & Settings — all app customization lives under Profile */}
+    <div className="card prof-quick">
+      <div className="prof-quick-hd">{t('Personalization & settings')}</div>
+      <div className="prof-quick-grid">
+        <button type="button" className="prof-qbtn" onClick={() => nav('/settings/look')}>
+          <Icon name="palette" /><span>{t('Appearance')}</span>
+        </button>
+        <button type="button" className="prof-qbtn" onClick={() => nav('/settings/workout')}>
+          <Icon name="timer" /><span>{t('Workout')}</span>
+        </button>
+        <button type="button" className="prof-qbtn" onClick={() => nav('/settings/units')}>
+          <Icon name="ruler" /><span>{t('Units')}</span>
+        </button>
+        <button type="button" className="prof-qbtn" onClick={() => nav('/settings/integrations')}>
+          <Icon name="heart" /><span>{t('Health')}</span>
+        </button>
+        <button type="button" className="prof-qbtn prof-qbtn-wide" onClick={() => nav('/settings')}>
+          <Icon name="gear" /><span>{t('All settings')}</span><Icon name="chevronRight" className="chev" />
+        </button>
+      </div>
+    </div>
 
     {/* The page in four parts (redesign 1.4.5, P5), each with its own heading, and a sticky index
         that jumps to them and follows the scroll. It is still one page: every card is where a
@@ -1153,5 +1185,5 @@ export default function Stats() {
     {bodyOn && !bodyDraws && <Arranged page="stats" S={S} items={bodyItems} />}
     {!liftsDraws && <Arranged page="stats" S={S} items={liftsItems} />}
     <CustomizeLink page="stats" />
-  </>
+  </div>
 }

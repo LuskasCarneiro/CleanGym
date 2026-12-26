@@ -301,6 +301,7 @@ export function useSwipeRow({ canDelete = true, canCopy = true, canSwipe, onComm
     if (busy.current || g.current) return
     if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return
     if (e.target.closest?.('.subrow,.swpane')) return
+    if (e.target.closest?.('.swrow') !== outerRef.current) return
     if (props.current.canSwipe && !props.current.canSwipe()) return
     const width = typeof window !== 'undefined' ? window.innerWidth : 0
     if (width && inEdgeZone(e.clientX, width)) return

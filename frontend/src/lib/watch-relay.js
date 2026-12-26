@@ -25,7 +25,7 @@ export async function relayLinks (call = api) {
   const r = await call('/api/watch/links')
   return Array.isArray(r?.links) ? r.links : []
 }
-/** A code for the Zepp app's openGym settings page: { code, exp }. */
+/** A code for the Zepp app's CleanGym settings page: { code, exp }. */
 export async function relayPairCode (call = api) {
   const r = await call('/api/watch/pair', { method: 'POST', body: '{}' })
   return { code: String(r?.code || ''), exp: Number(r?.exp) || 0 }

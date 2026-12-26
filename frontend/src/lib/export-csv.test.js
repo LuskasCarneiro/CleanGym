@@ -164,7 +164,7 @@ describe('the round trip: our export through our own importer', () => {
   })
 
   it('is recognised as ours', () => {
-    expect(parsed.source).toBe('openGym')
+    expect(parsed.source).toBe('CleanGym')
     expect(parsed.skipped).toBe(0)
   })
 
@@ -300,13 +300,49 @@ describe('a note on one set (v1.4.5)', () => {
     ] }] }
     const rows = workoutRows(S)
     const col = name => WORKOUT_COLUMNS.indexOf(name)
-    expect(WORKOUT_COLUMNS.at(-5)).toBe('set_note')
-    expect(WORKOUT_COLUMNS.at(-4)).toBe('tempo')
-    expect(WORKOUT_COLUMNS.at(-3)).toBe('bands')
-    expect(WORKOUT_COLUMNS.at(-2)).toBe('set_color')
+    expect(WORKOUT_COLUMNS.at(-6)).toBe('set_note')
+    expect(WORKOUT_COLUMNS.at(-5)).toBe('tempo')
+    expect(WORKOUT_COLUMNS.at(-4)).toBe('bands')
+    expect(WORKOUT_COLUMNS.at(-3)).toBe('set_color')
     // Hold each rep (1.4.7) went on the end, after them.
-    expect(WORKOUT_COLUMNS.at(-1)).toBe('rep_hold_sec')
+    expect(WORKOUT_COLUMNS.at(-2)).toBe('rep_hold_sec')
+    expect(WORKOUT_COLUMNS.at(-1)).toBe('location')
     expect(rows.map(r => [r[col('note')], r[col('set_note')]])).toEqual([['all good', ''], ['', 'grip slipped']])
+  })
+})
+
+describe('workout location CSV export and import', () => {
+  it('exports location and round-trips through parseWorkoutCSV', () => {
+    const S = {
+      unit: 'kg',
+      workouts: [
+        {
+          id: 'wloc1',
+          d: '2026-10-10',
+          start: at('2026-10-10', 18),
+          end: at('2026-10-10', 19),
+          name: 'Upper A',
+          location: 'Fitness UP da Trofa',
+          entries: [{ id: '0025', sets: [{ w: 80, r: 8, done: true }] }],
+        },
+        {
+          id: 'wloc2',
+          d: '2026-10-12',
+          start: at('2026-10-12', 18),
+          end: at('2026-10-12', 19),
+          name: 'Lower A',
+          entries: [{ id: '0043', sets: [{ w: 100, r: 5, done: true }] }],
+        },
+      ],
+    }
+    const csv = workoutsCSV(S)
+    const rows = parseCSV(csv)
+    const col = WORKOUT_COLUMNS.indexOf('location')
+    expect(rows[1][col]).toBe('Fitness UP da Trofa')
+    expect(rows[2][col]).toBe('')
+    const parsed = parseWorkoutCSV(csv, { unit: 'kg' })
+    expect(parsed.workouts[0].location).toBe('Fitness UP da Trofa')
+    expect(parsed.workouts[1].location).toBeUndefined()
   })
 })
 

@@ -25,7 +25,7 @@ const KG_MAX = 400
 // Packages and bundle ids that are openGym: the app, its test build, the Apple Watch app.
 const OWN = /^ch\.duartesantos\.opengym(\.|$)/
 
-/** Whether a record in the hub is one openGym wrote itself (by its client id or by its origin). */
+/** Whether a record in the hub is one CleanGym wrote itself (by its client id or by its origin). */
 export function isOwnRecord(rec) {
   if (!rec || typeof rec !== 'object') return false
   if (/^opengym-/.test(String(rec.clientId || ''))) return true
@@ -82,7 +82,7 @@ export function hubReadingId(r) {
  * `seen` is this phone's memo of what it imported ({ [reading id]: { id, t } }), updated in place,
  * which makes a second read of the same records a no-op. A sample is left out when the day already
  * has it (by the hub's id) or another weigh-in at the same minute (typed in, or read by another
- * phone), when it was removed in openGym, or when its whole day was deleted in openGym after it
+ * phone), when it was removed in CleanGym, or when its whole day was deleted in CleanGym after it
  * was taken. Weights go in in the profile's unit. Returns the days changed.
  */
 export function mergeWeighIns(S, records, { src, seen = {} } = {}) {
@@ -104,7 +104,7 @@ export function mergeWeighIns(S, records, { src, seen = {} } = {}) {
     if (seen[rid]) continue
     const d = isoOf(new Date(r.t)), at = timeOf(r.t)
     const day = S.bodyweight.find(b => b && b.d === d)
-    if (!day && Number(deleted[d]) > r.t) continue        // the day was removed in openGym after it was taken
+    if (!day && Number(deleted[d]) > r.t) continue        // the day was removed in CleanGym after it was taken
     if (day) {
       const rs = readingsOf(day)
       const removed = Number(day.gone?.[rid]) > 0

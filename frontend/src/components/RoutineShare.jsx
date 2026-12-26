@@ -70,7 +70,7 @@ function ShareRoutine({ routine, close }) {
         await shareAsPlanFile(st, routine)
         return
       }
-      await shareLink(link.url, t('Here’s my {0} on openGym 💪', name), name)
+      await shareLink(link.url, t('Here’s my {0} on CleanGym 💪', name), name)
     } catch {
       setBusy(false)
       toast(t('Couldn’t make a link for this one.'))
@@ -146,7 +146,7 @@ function RoutinePreview({ parsed, close }) {
 
 const LINK_ERRORS = {
   'too-new': () => t('This link is from a newer openGym. Update the app to open it.'),
-  'no-inflate': () => t('This browser can’t open this link. Try it in the openGym app.'),
+  'no-inflate': () => t('This browser can’t open this link. Try it in the CleanGym app.'),
   empty: () => t('Nothing in this routine works here, sorry.'),
 }
 

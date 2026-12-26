@@ -22,7 +22,7 @@ export const OFFLINE_OFF_CARDS = ['hevy', 'strava', 'webdav', 'calendar', 'webho
 let offline = false
 const subs = new Set()
 
-/** Whether this is openGym Offline, the build without the INTERNET permission. */
+/** Whether this is CleanGym Offline, the build without the INTERNET permission. */
 export const offlineBuild = () => offline
 
 /** Whether something that needs the network may be offered in this build. */

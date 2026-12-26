@@ -398,7 +398,7 @@ export function parseHevyWorkouts(workouts, templates, { unit = 'kg', customEx =
 }
 
 /**
- * Hevy routine → openGym routine config.
+ * Hevy routine → CleanGym routine config.
  * Work sets become `sets`×`reps`/`weight`; warm-ups become `warmupSets`;
  * supersets keep adjacency via `sg`. Always imported as *new* routines.
  */
@@ -419,7 +419,7 @@ export function parseHevyRoutines(routines, templates, { unit = 'kg', customEx =
 
   for (const r of routines || []) {
     const ex = []
-    const sgMap = new Map() // Hevy superset_id → openGym sg token
+    const sgMap = new Map() // Hevy superset_id → CleanGym sg token
 
     for (const he of r.exercises || []) {
       const id = R.resolve(he.exercise_template_id, he.title)

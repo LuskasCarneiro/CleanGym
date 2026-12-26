@@ -12,7 +12,6 @@ import Icon from '../components/Icon.jsx'
 import { Button } from '../components/ui.jsx'
 import { dateLocale, useLang } from '../lib/i18n.js'
 import { adminT, adminSentence } from '../lib/admin-i18n.js'
-import AdminCoach from './AdminCoach.jsx'
 import AdminCommunity from './AdminCommunity.jsx'
 import AdminOidc from '../components/AdminOidc.jsx'
 import '../admin.css'
@@ -162,7 +161,7 @@ function UserDetail({ id, viewerOwner, onChanged, close }) {
       <button className="btn" style={{ margin: '12px 0 4px' }}
         onClick={() => u.admin
           ? confirmSheet({ title: adminT("Remove {0} as admin?", u.name), message: adminT("They keep their account and data, but lose this page."), confirmText: adminT("Remove admin"), danger: true, onConfirm: () => setRole(false) })
-          : confirmSheet({ title: adminT("Make {0} an admin?", u.name), message: adminT("They can see everyone on this instance, disable accounts, hand out invites and set up the Coach. Only you can add or remove admins."), confirmText: adminT("Make admin"), onConfirm: () => setRole(true) })}>
+          : confirmSheet({ title: adminT("Make {0} an admin?", u.name), message: adminT("They can see everyone on this instance, disable accounts and hand out invites. Only you can add or remove admins."), confirmText: adminT("Make admin"), onConfirm: () => setRole(true) })}>
         {u.admin ? adminT("Remove admin") : adminT("Make admin")}</button>
       <div className="adm-hint">{u.admin ? adminT("Admins run the instance with you. Remove the role to delete or disable their account.") : adminT("Admins help run the instance. You stay the owner.")}</div>
       {u.admin && <>
@@ -472,7 +471,7 @@ export default function Admin() {
         <div className="sub">{users ? adminT('{0} users · {1} active this week', users.length, activeCount) : usersErr ? adminT("Could not load") : adminT("Loading…")}</div></div>
       <button className="iconbtn" onClick={() => { loadUsers(); loadInvites(); setTick(n => n + 1) }} aria-label={adminT("refresh")}><Icon name="reset" /></button>
     </div>
-    <div className="adm-intro">{adminT("Everything about running this instance: who uses it, how they get in, the AI Coach, and what has happened on it.")}{dataView
+    <div className="adm-intro">{adminT("Everything about running this instance: who uses it, how they get in, and what has happened on it.")}{dataView
         ? adminT("ADMIN_DATA_VIEW is on, so you can open people’s workouts and weigh-ins. Every look lands in the activity log and in their own sharing log, so be the admin you would want.")
         : adminT("You run this server. Training data belongs to the people who logged it, so here you see counts, not workouts. It is readable on disk, not in the app.")}
     </div>
@@ -504,7 +503,7 @@ export default function Admin() {
 
     {/* The Coach setup. Renders nothing at all unless the instance offers the Coach, so an admin
         page on a box that never enabled it is byte-for-byte the page it was before. */}
-    <div ref={coachRef} className="adm-coach-anchor"><AdminCoach /></div>
+    <div ref={coachRef} className="adm-coach-anchor" />
 
     <InvitesCard invites={invites} reload={loadInvites} inviteOnly={inviteOnly} />
 

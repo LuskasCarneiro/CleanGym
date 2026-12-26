@@ -36,7 +36,7 @@ const reduced = () => {
 }
 const scrollOf = host => (host === window ? (window.scrollY || document.scrollingElement?.scrollTop || 0) : host.scrollTop)
 
-export function useListReorder(count, onMove) {
+export function useListReorder(count, onMove, { holdMs = HOLD_MS } = {}) {
   const listRef = useRef(null)
   const gesture = useRef(null)
   const hold = useRef(null)
@@ -223,8 +223,8 @@ export function useListReorder(count, onMove) {
       h.timer = setTimeout(() => {
         if (hold.current !== h) return
         hold.current = null
-        if (begin(i, h.id, h.y, el)) vibrate(12)
-      }, HOLD_MS)
+        if (begin(i, h.id, h.y, el)) vibrate(holdMs >= 1000 ? 25 : 12)
+      }, holdMs)
       hold.current = h
     },
     onPointerMove: e => {

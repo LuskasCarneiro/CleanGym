@@ -1,46 +1,31 @@
-// The example profile behind the demo build (see demo.js). Imported dynamically, so it stays
-// out of the bundle self-hosters ship.
+// CleanGym demo profile seed.
+// Loads Luskas's real Fitness UP — Upper / Lower plan from LuskasSecondBrain,
+// a fake FBEOD (Full Body Every Other Day) rotation plan, a Classic PPL plan,
+// and 4 standalone loose workouts so every section of Plan/Home/Profile shows
+// the full app vision immediately.
 import { isoOf, uid } from './format.ts'
 import { starterRoutines } from './starter.js'
-import { modeOf } from './history.ts'
 import { emptyMeasurement } from './measurements.js'
 
-// Starting weight and weekly increment per exercise of the starter plan (kg).
-// Chest dips are body-weight only here, so they log reps at 0 added weight.
+const WEEKS = 12
+const BW_FROM = 70.5, BW_TO = 72.4
+const TARGET_W = 75.0
+
+// Seed starting weight and weekly increment (kg) per exercise.
 const PROG = {
-  '0025': [60, 1.25], '0047': [45, 1], '0426': [20, 0.5], '0334': [10, 0.25], '0241': [25, 0.75], '0251': [0, 0],
-  '2330': [50, 1.25], '0027': [50, 1], '1323': [45, 1], '0031': [30, 0.5], '0313': [12, 0.3],
-  '0043': [70, 1.5], '0085': [60, 1.25], '0739': [120, 3], '0585': [45, 1], '0586': [40, 1], '0605': [60, 1.5]
+  '0025': [85, 0.65], '0841': [10, 0.45], '0314': [28, 0.25], '1350': [55, 0.6],
+  '1723': [17.5, 0.25], '0396': [10, 0.15], '0861': [60, 0.65], '0194': [27.5, 0.4],
+  '0318': [12, 0.15], '0166': [22.5, 0.3],
+  '0043': [120, 1.05], '0085': [110, 0.85], '0175': [35, 0.6], '0773': [70, 0.85],
+  '0585': [42.5, 0.5], '4347': [32.5, 0.45], '0598': [60, 0.85],
+  '1047': [65, 0.65], '1300': [65, 0.65], '0606': [45, 0.6], '0201': [30, 0.45],
+  '0192': [7.5, 0.15], '0596': [55, 0.6], '0602': [40, 0.45], '0372': [12, 0.15],
+  '0313': [14, 0.2], '5017': [100, 0.7], '0743': [95, 0.9],
 }
-const WEEKS = 12                       // how much history to fabricate
-const BW_FROM = 82.4, BW_TO = 78.3     // body-weight trend across those weeks
-const TARGET_W = 77
 
-// --- Effort -----------------------------------------------------------------------------
-// The demo has to show the effort stats, not just the volume ones, so the history carries
-// ratings. Flat ratings would draw a flat trend and prove nothing, so this fabricates the
-// shape the charts exist to make visible: a block grinding toward failure, a deload jumping
-// back off it, another block going a little deeper than the first.
-const DELOAD_WEEK = 5
-// Reps left in the tank the block is aiming for, by week.
-const weekTarget = wk =>
-  wk === DELOAD_WEEK ? 4.5
-    : wk < DELOAD_WEEK ? 2.8 - wk * 0.3
-      : 2.6 - (wk - DELOAD_WEEK - 1) * 0.26
-// Leg day is trained further from failure than the upper body — deliberate, so the muscle
-// map's "hard sets" mode shows a different picture from its all-sets mode.
-const EASY = new Set(['0043', '0085', '0739', '0585', '0586'])
-// One exercise nobody ever rates: partial coverage is the normal case (rating is optional and
-// off by default), and it shows the per-exercise Effort toggle correctly staying away.
-const NEVER_RATED = '0605'
-const UNRATED = 0.1                    // …plus this share of the remaining sets, at random
-// The first weeks are logged in RPE, as if they came out of another app before the profile
-// switched to RIR. A set is never rewritten (see history.js), so the stats have to average a
-// mixed history as one series — the demo should be showing that, not hiding it.
-const RPE_UNTIL = 3
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
+// Barbell compounds use 1 RIR; machines/cables/isolations/pull-ups use 0 RIR (failure).
+const ONE_RIR = new Set(['0025', '0043', '0085', '5017'])
 
-// Deterministic PRNG — the demo should look the same on every visit and in screenshots.
 function rng(seed) {
   let a = seed >>> 0
   return () => {
@@ -52,28 +37,243 @@ function rng(seed) {
 }
 const round = (w, step) => Math.round(w / step) * step
 const at = (date, h, m) => { const d = new Date(date); d.setHours(h, m, 0, 0); return d.getTime() }
-// The Monday of a date. The effort trend is plotted per calendar week, so the training block
-// has to run on calendar weeks too — a deload counted off the first day of the history would
-// straddle two points and average itself away in both.
-const monday = date => { const d = new Date(date); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); d.setHours(12, 0, 0, 0); return +d }
+const addDaysISO = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return isoOf(d) }
 
-// A full example profile: 12 weeks of Mon/Wed/Fri sessions on the starter plan, with linear
-// progression, the odd missed session, twice-weekly weigh-ins trending toward the goal, and
-// per-set effort ratings on most (not all) of it.
+function slot(id, sets, repsMin, repsMax, restSec, warmupSets = 0, note = '') {
+  return {
+    id, sets, repsMin, reps: repsMax, restSec,
+    ...(warmupSets > 0 ? { warmupSets } : {}),
+    ...(note ? { note } : {}),
+  }
+}
+
 export function buildDemoState() {
-  const rnd = rng(20260723)
-  // Measurements draw from their own stream. They are logged on a different cadence than the
-  // training they sit next to, so taking them from `rnd` would slide every later draw along —
-  // the weigh-in jitter, the missed-session roll, the rep drop-offs, the session start times —
-  // and silently rewrite the demo history that mcp/test/tools.test.js pins exact values against.
-  // Anything added here later wants its own generator too, not a share of this one.
-  const mrnd = rng(20260724)
-  const [push, pull, legs] = starterRoutines()
-  const byWeekday = { 1: push, 3: pull, 5: legs }
+  const rnd = rng(20261226)
+  const mrnd = rng(20261227)
 
-  const nowH = new Date().getHours()
+  // --- PLAN 1 (ACTIVE): Luskas's real Fitness UP — Upper / Lower ---
+  const upperA = {
+    id: 'cg_up_a',
+    name: 'Upper A',
+    emoji: 'dumbbell',
+    folder: 'Fitness UP — Upper / Lower',
+    ex: [
+      slot('0025', 3, 6, 7, 210, 3, '1 RIR · Top 6–7 + 2 back-offs -10%'),
+      slot('0841', 3, 5, 7, 180, 1, '0 RIR · Top 5–7 + 2 back-offs -10–15%'),
+      slot('0314', 2, 6, 8, 150, 1, '0 RIR · Top 6–8 + back-off'),
+      slot('1350', 3, 7, 9, 150, 1, '0 RIR · Chest supported, elbows tucked'),
+      slot('1723', 3, 8, 10, 105, 1, '0 RIR · Lateral head focus'),
+      slot('0396', 4, 8, 10, 90, 1, '0 RIR · 3D delts priority'),
+      slot('0861', 3, 7, 9, 150, 1, '0 RIR · Straps, wide grip bar'),
+      slot('0194', 3, 8, 10, 105, 0, '0 RIR · Long + medial head'),
+      slot('0318', 3, 8, 10, 105, 1, '0 RIR · Stretched long head'),
+      slot('0166', 2, 8, 10, 90, 0, '0 RIR · Cable hammer curl'),
+    ],
+  }
+
+  const lowerA = {
+    id: 'cg_low_a',
+    name: 'Lower A · Pesado',
+    emoji: 'legs',
+    folder: 'Fitness UP — Upper / Lower',
+    ex: [
+      slot('0043', 3, 4, 5, 240, 3, '1 RIR · Stop just below parallel, keep tension'),
+      slot('0085', 3, 5, 6, 210, 3, '1 RIR · Straps'),
+      slot('0175', 4, 8, 10, 90, 1, '0 RIR · Abs priority'),
+      slot('0773', 3, 8, 10, 90, 1, '0 RIR · 2s pause in the stretch'),
+      slot('0585', 2, 8, 10, 105, 1, '0 RIR · Recline seat ~40°'),
+      slot('4347', 3, 7, 9, 105, 2, '0 RIR · Lean torso ~25° forward'),
+      slot('0598', 3, 7, 9, 105, 2, '0 RIR'),
+    ],
+  }
+
+  const upperB = {
+    id: 'cg_up_b',
+    name: 'Upper B',
+    emoji: 'pullup',
+    folder: 'Fitness UP — Upper / Lower',
+    ex: [
+      slot('0025', 3, 4, 5, 240, 3, '1 RIR · Heavy day, goal 120×5'),
+      slot('1047', 3, 6, 8, 150, 2, '0 RIR · Close grip'),
+      slot('1300', 2, 6, 8, 150, 1, '0 RIR'),
+      slot('0606', 3, 6, 8, 150, 2, '0 RIR · Chest supported, straps'),
+      slot('0201', 3, 8, 10, 105, 1, '0 RIR · Straight/V bar'),
+      slot('0192', 4, 8, 10, 90, 1, '0 RIR · 3D delts priority'),
+      slot('0596', 2, 8, 10, 105, 0, '0 RIR'),
+      slot('0602', 2, 10, 12, 90, 0, '0 RIR'),
+      slot('0194', 3, 8, 10, 105, 0, '0 RIR'),
+      slot('0372', 3, 7, 9, 105, 1, '0 RIR'),
+      slot('0313', 2, 7, 9, 90, 0, '0 RIR'),
+    ],
+  }
+
+  const lowerB = {
+    id: 'cg_low_b',
+    name: 'Lower B · Pós-FEUP',
+    emoji: 'legs',
+    folder: 'Fitness UP — Upper / Lower',
+    ex: [
+      slot('0773', 3, 8, 10, 90, 1, '0 RIR · 2s pause at bottom'),
+      slot('5017', 3, 5, 5, 210, 3, '1 RIR · Fixed 3×5 @ 75–80% Tue squat, 1–2s pause'),
+      slot('0743', 2, 6, 8, 180, 1, '0 RIR'),
+      slot('0175', 4, 8, 10, 90, 1, '0 RIR'),
+      slot('0585', 3, 8, 10, 105, 1, '0 RIR · Recline seat ~40°'),
+      slot('4347', 3, 7, 9, 105, 1, '0 RIR'),
+    ],
+  }
+
+  // --- PLAN 2 (FAKE FBEOD — Full Body Every Other Day) ---
+  const fbA = {
+    id: 'cg_fb_a',
+    name: 'Full Body A',
+    emoji: 'bolt',
+    folder: 'FBEOD — Full Body Rotation',
+    ex: [
+      slot('0043', 3, 5, 6, 210, 2),
+      slot('0025', 3, 6, 8, 180, 2),
+      slot('1350', 3, 8, 10, 120, 1),
+      slot('0396', 3, 10, 12, 90, 0),
+      slot('1723', 3, 10, 12, 90, 0),
+      slot('0175', 3, 10, 12, 90, 0),
+    ],
+  }
+  const fbB = {
+    id: 'cg_fb_b',
+    name: 'Full Body B',
+    emoji: 'bolt',
+    folder: 'FBEOD — Full Body Rotation',
+    ex: [
+      slot('0085', 3, 6, 8, 210, 2),
+      slot('0314', 3, 6, 8, 150, 1),
+      slot('0841', 3, 6, 8, 150, 1),
+      slot('0585', 3, 10, 12, 90, 0),
+      slot('0318', 3, 10, 12, 90, 0),
+      slot('0773', 3, 10, 12, 90, 0),
+    ],
+  }
+  const fbC = {
+    id: 'cg_fb_c',
+    name: 'Full Body C',
+    emoji: 'bolt',
+    folder: 'FBEOD — Full Body Rotation',
+    ex: [
+      slot('0743', 3, 6, 8, 180, 1),
+      slot('1300', 3, 6, 8, 150, 1),
+      slot('0606', 3, 8, 10, 120, 1),
+      slot('0192', 3, 10, 12, 90, 0),
+      slot('0194', 3, 10, 12, 90, 0),
+      slot('0313', 3, 10, 12, 90, 0),
+    ],
+  }
+
+  // --- PLAN 3: Classic Push / Pull / Legs ---
+  const [pplPush, pplPull, pplLegs] = starterRoutines()
+  pplPush.folder = 'Classic Push / Pull / Legs'
+  pplPull.folder = 'Classic Push / Pull / Legs'
+  pplLegs.folder = 'Classic Push / Pull / Legs'
+
+  // --- 4 LOOSE WORKOUTS (outside any plan folder) ---
+  const looseWorkouts = [
+    {
+      id: 'cg_loose_arms',
+      name: 'Arms & 3D Delts Pump',
+      emoji: 'flame',
+      ex: [
+        slot('1723', 3, 10, 12, 90),
+        slot('0194', 3, 10, 12, 90),
+        slot('0396', 4, 12, 15, 75),
+        slot('0192', 3, 12, 15, 75),
+        slot('0318', 3, 10, 12, 90),
+        slot('0313', 3, 10, 12, 75),
+      ],
+    },
+    {
+      id: 'cg_loose_core',
+      name: 'Core & Calves Express',
+      emoji: 'target',
+      ex: [
+        slot('0175', 4, 10, 15, 75),
+        slot('0773', 4, 10, 15, 75),
+        slot('0598', 3, 10, 12, 90),
+      ],
+    },
+    {
+      id: 'cg_loose_hotel',
+      name: 'Hotel Bodyweight Quickie',
+      emoji: 'figureRun',
+      ex: [
+        slot('0662', 4, 12, 20, 75),
+        slot('0652', 3, 6, 12, 120),
+        slot('0043', 3, 15, 20, 90),
+      ],
+    },
+    {
+      id: 'cg_loose_prehab',
+      name: 'Shoulder Prehab & Flush',
+      emoji: 'heart',
+      ex: [
+        slot('11060', 3, 12, 15, 60),
+        slot('0602', 3, 12, 15, 60),
+        slot('0192', 2, 15, 20, 60),
+        slot('0201', 2, 15, 20, 60),
+      ],
+    },
+  ]
+
   const today = new Date(); today.setHours(12, 0, 0, 0)
+  const todayStr = isoOf(today)
   const start = new Date(today); start.setDate(start.getDate() - WEEKS * 7)
+
+  const plans = [
+    {
+      id: 'cg_plan_fitup',
+      name: 'Fitness UP — Upper / Lower',
+      routineIds: [upperA.id, lowerA.id, upperB.id, lowerB.id],
+      scheduleMode: 'week',
+      days: {
+        1: [upperA.id],
+        2: [lowerA.id],
+        4: [upperB.id],
+        5: [lowerB.id],
+      },
+      sequence: [upperA.id, lowerA.id, 'rest', upperB.id, lowerB.id, 'rest', 'rest'],
+      durationWeeks: 12,
+      deloadEvery: null,
+      deloadWeeks: [8],
+      startedOn: addDaysISO(todayStr, -21), // Currently Week 4 of 12
+    },
+    {
+      id: 'cg_plan_fbeod',
+      name: 'FBEOD — Full Body Rotation',
+      routineIds: [fbA.id, fbB.id, fbC.id],
+      scheduleMode: 'rotation',
+      days: {},
+      sequence: [fbA.id, 'rest', fbB.id, 'rest', fbC.id, 'rest'],
+      durationWeeks: 8,
+      deloadEvery: 4,
+      deloadWeeks: [],
+      startedOn: null,
+    },
+    {
+      id: 'cg_plan_ppl',
+      name: 'Classic Push / Pull / Legs',
+      routineIds: [pplPush.id, pplPull.id, pplLegs.id],
+      scheduleMode: 'week',
+      days: {
+        1: [pplPush.id],
+        3: [pplPull.id],
+        5: [pplLegs.id],
+      },
+      sequence: [pplPush.id, pplPull.id, pplLegs.id],
+      durationWeeks: 6,
+      deloadEvery: null,
+      deloadWeeks: [6],
+      startedOn: null,
+    },
+  ]
+
+  const byWeekday = { 1: upperA, 2: lowerA, 4: upperB, 5: lowerB }
+  const nowH = new Date().getHours()
 
   const workouts = []
   const bodyweight = []
@@ -87,105 +287,94 @@ export function buildDemoState() {
     const weekIdx = Math.floor((day - start) / (7 * 86400000))
     const p = Math.min(1, weekIdx / WEEKS)
 
-    // weigh-ins: Monday and Thursday mornings
+    // Weigh-ins: Monday and Thursday mornings (controlled bulk ~70.5 -> 72.4 kg)
     if (day.getDay() === 1 || day.getDay() === 4) {
-      const w = BW_FROM + (BW_TO - BW_FROM) * p + (rnd() - 0.5) * 0.7
+      const w = BW_FROM + (BW_TO - BW_FROM) * p + (rnd() - 0.5) * 0.4
       bodyweight.push({ d: iso, w: Math.round(w * 10) / 10, t: at(day, 7, 30) })
     }
 
-    // A fortnightly tape check gives every measurement chart enough points to be useful in
-    // the public demo. The asymmetry is intentional and small — real bodies are not mirrored.
+    // Fortnightly body measurements matching Luskas's note (arm ~38.8 cm)
     if (day.getDay() === 0 && weekIdx % 2 === 0) {
       const e = emptyMeasurement(iso)
       e.t = at(day, 8, 10)
-      e.neck = Math.round((39.8 - p * 0.8 + (mrnd() - 0.5) * 0.2) * 10) / 10
-      e.shoulders = Math.round((119.5 + p * 1.6 + (mrnd() - 0.5) * 0.4) * 10) / 10
-      e.chest = Math.round((103 - p * 1.4 + (mrnd() - 0.5) * 0.3) * 10) / 10
-      e.waist = Math.round((89 - p * 7.2 + (mrnd() - 0.5) * 0.5) * 10) / 10
-      e.hips = Math.round((101 - p * 3.1 + (mrnd() - 0.5) * 0.3) * 10) / 10
-      e.upperArmLeft = Math.round((35.2 + p * 0.9 + (mrnd() - 0.5) * 0.2) * 10) / 10
-      e.upperArmRight = Math.round((35.5 + p * 0.9 + (mrnd() - 0.5) * 0.2) * 10) / 10
-      e.forearmLeft = Math.round((28.6 + p * 0.4) * 10) / 10
-      e.forearmRight = Math.round((28.9 + p * 0.4) * 10) / 10
-      e.thighLeft = Math.round((58.1 + p * 0.5) * 10) / 10
-      e.thighRight = Math.round((58.5 + p * 0.5) * 10) / 10
-      e.calfLeft = Math.round((38.2 + p * 0.3) * 10) / 10
-      e.calfRight = Math.round((38.5 + p * 0.3) * 10) / 10
-      e.bodyFat = Math.round((20.4 - p * 3.8 + (mrnd() - 0.5) * 0.3) * 10) / 10
+      e.waist = Math.round((78.5 + p * 0.9 + (mrnd() - 0.5) * 0.3) * 10) / 10
+      e.chest = Math.round((99.0 + p * 1.4 + (mrnd() - 0.5) * 0.3) * 10) / 10
+      e.upperArmLeft = Math.round((38.1 + p * 0.6 + (mrnd() - 0.5) * 0.1) * 10) / 10
+      e.upperArmRight = Math.round((38.3 + p * 0.5 + (mrnd() - 0.5) * 0.1) * 10) / 10
+      e.thighLeft = Math.round((58.5 + p * 0.8) * 10) / 10
+      e.thighRight = Math.round((58.8 + p * 0.8) * 10) / 10
+      e.calfLeft = Math.round((37.6 + p * 0.4) * 10) / 10
+      e.calfRight = Math.round((37.9 + p * 0.4) * 10) / 10
       measurements.push(e)
     }
 
     const routine = byWeekday[day.getDay()]
     if (!routine) continue
-    if (rnd() < 0.09) continue                      // life happens — a few missed sessions
-    if (iso === isoOf(today) && nowH < 18) continue   // leave today's session to try out, unless it's already evening
+    if (rnd() < 0.06) continue
+    if (iso === todayStr && nowH < 20) continue // keep today's workout ready to start
 
     const prs = []
-    const blockWk = Math.round((monday(day) - monday(start)) / (7 * 86400000))
-    const rir0 = weekTarget(blockWk)
-    const scale = blockWk < RPE_UNTIL ? 'rpe' : 'rir'
-    const entries = routine.ex.map((cfg, exIdx) => {
+    const startMs = at(day, 18, 10 + Math.floor(rnd() * 20))
+    let clock = startMs
+
+    const entries = routine.ex.map(cfg => {
       const [base, inc] = PROG[cfg.id] || [20, 0.5]
       const step = base >= 40 ? 2.5 : 1.25
-      // The deload pulls the weight back too — effort dropping on its own would look like the
-      // same session suddenly got easy.
-      const back = blockWk === DELOAD_WEEK ? 0.88 : 1
-      const w = base ? Math.max(step, round((base + inc * weekIdx) * back, step)) : 0
-      const rateable = modeOf(cfg) === 'reps' && cfg.id !== NEVER_RATED
+      const isDeload = weekIdx === 7
+      const back = isDeload ? 0.9 : 1
+      const topW = Math.max(step, round((base + inc * weekIdx) * back, step))
       const sets = []
-      for (let i = 0; i < cfg.sets; i++) {
-        // last set is where reps usually start slipping
-        const drop = i === cfg.sets - 1 && rnd() < 0.55 ? (rnd() < 0.4 ? 2 : 1) : 0
-        const s = { w, r: Math.max(4, cfg.reps - drop), done: true }
-        const rir = clamp(round(rir0
-          + (cfg.sets - 1 - i) * 0.6      // a first set sits further from failure than a last
-          - exIdx * 0.12                  // …and fatigue accumulates across the session
-          + (EASY.has(cfg.id) ? 1.2 : 0)
-          - (drop ? 0.5 : 0)              // reps slipping is the set that ran out of room
-          + (rnd() - 0.5), 0.5), 0, 6)
-        if (rateable && rnd() > UNRATED) {
-          // RPE's floor of 6 is a convention about which sets are worth rating, so an easy
-          // set logged in RPE genuinely loses the distance it was from failure.
-          if (scale === 'rpe') s.rpe = clamp(10 - rir, 6, 10)
-          else s.rir = rir
-        }
+      const count = isDeload ? Math.max(1, Math.ceil(cfg.sets / 2)) : cfg.sets
+      for (let i = 0; i < count; i++) {
+        clock += Math.round((115 + rnd() * 65) * 1000) // ~2m–3m between sets
+        const isTop = i === 0
+        const w = isTop ? topW : Math.max(step, round(topW * 0.88, step))
+        const r = isTop ? cfg.repsMin + (rnd() > 0.5 ? 1 : 0) : cfg.reps
+        const compound = ONE_RIR.has(cfg.id)
+        const s = compound
+          ? { w, r, done: true, rir: 1, rirSet: true, at: clock }
+          : { w, r, done: true, failure: true, rir: 0, at: clock }
         sets.push(s)
       }
-      if (w > (best[cfg.id] || 0)) { best[cfg.id] = w; prs.push(cfg.id) }
-      exWeights[cfg.id] = { w: Math.max(w, exWeights[cfg.id]?.w || 0), d: iso }
-      return { id: cfg.id, sets, topW: w || null }
+      if (topW > (best[cfg.id] || 0)) { best[cfg.id] = topW; prs.push(cfg.id) }
+      exWeights[cfg.id] = { w: Math.max(topW, exWeights[cfg.id]?.w || 0), d: iso }
+      return { id: cfg.id, sets, topW }
     })
 
     const bw = bodyweight.length ? bodyweight[bodyweight.length - 1].w : BW_FROM
-    const startMs = at(day, 18, 5 + Math.floor(rnd() * 25))
     const w = {
-      id: uid(), d: iso, start: startMs, end: startMs + (46 + Math.floor(rnd() * 26)) * 60000,
-      routineId: routine.id, name: routine.name, bw,
+      id: uid(),
+      d: iso,
+      start: startMs,
+      end: clock + 120000,
+      routineId: routine.id,
+      routineIds: [routine.id],
+      name: routine.name,
+      location: (day.getDay() === 4 && weekIdx % 4 === 2) ? 'Other Gym' : 'Fitness UP da Trofa',
+      bw,
       entries,
-      prs: weekIdx === 0 ? [] : prs   // the very first session isn't a PR party
+      prs: weekIdx === 0 ? [] : prs,
     }
     w.vol = entries.reduce((v, e) => v + e.sets.reduce((n, s) => n + s.w * s.r, 0), 0)
     workouts.push(w)
   }
 
-  // A visitor should always have something to press "Start" on, so if they land on a rest day
-  // the next routine in the rotation is moved onto today — which also shows off rescheduling.
-  const dayPlan = {}
-  const tIso = isoOf(today)
-  if (!byWeekday[today.getDay()] && !workouts.some(w => w.d === tIso)) {
-    const order = [push, pull, legs]
-    const lastName = workouts.length ? workouts[workouts.length - 1].name : legs.name
-    dayPlan[tIso] = order[(order.findIndex(r => r.name === lastName) + 1) % order.length].id
-  }
-
   return {
-    routines: [push, pull, legs],
-    week: { 1: push.id, 3: pull.id, 5: legs.id },
-    dayPlan,
-    workouts, bodyweight, measurements, exWeights,
+    theme: 'light',
+    accent: 'brand',
+    workoutView: 'list',
+    defaultLocation: 'Fitness UP da Trofa',
+    savedLocations: ['Fitness UP da Trofa', 'Home', 'Other Gym'],
+    routines: [upperA, lowerA, upperB, lowerB, fbA, fbB, fbC, pplPush, pplPull, pplLegs, ...looseWorkouts],
+    plans,
+    activePlanId: 'cg_plan_fitup',
+    week: { 1: [upperA.id], 2: [lowerA.id], 4: [upperB.id], 5: [lowerB.id] },
+    dayPlan: {},
+    workouts,
+    bodyweight,
+    measurements,
+    exWeights,
     targetW: TARGET_W,
-    // The history is rated, so the demo turns the column on and the stats get a scale to
-    // label their aggregates with instead of guessing one (see displayScale).
-    effort: 'rir'
+    effort: 'rir',
   }
 }

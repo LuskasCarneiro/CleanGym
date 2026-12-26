@@ -20,19 +20,16 @@
 // Every door that is open hangs a bauble on the tree; it lights up when its thing is done or
 // when you trained that day (adventLit). Catch-up is always fine: a missed day's door opens any
 // time in December, and nothing is ever taken away.
-import { available } from './seasonal.js'
-import { seasonNow } from './season-clock.js'
-
 export const DOORS = 24
 export const REPS_MAX = 999
 
-const isDec = now => now.getMonth() === 11 && available('christmas', now)
+const isDec = () => false
 
 /** Whether `now` (local) is inside the calendar's days: 1 to 24 December. */
-export const inAdvent = (now = seasonNow()) => isDec(now) && now.getDate() <= DOORS
+export const inAdvent = (now = new Date()) => isDec(now) && now.getDate() <= DOORS
 
 /** Whether the calendar can still be opened at all: all of December, for whoever is late. */
-export const adventOpenable = (now = seasonNow()) => isDec(now)
+export const adventOpenable = (now = new Date()) => isDec(now)
 
 const isDay = n => Number.isInteger(n) && n >= 1 && n <= DOORS
 const days = v => [...new Set((Array.isArray(v) ? v : []).map(Number).filter(isDay))].sort((a, b) => a - b)

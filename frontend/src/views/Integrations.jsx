@@ -10,7 +10,6 @@ import { MOBILE } from '../lib/mobile.js'
 import { fmtAgo } from '../lib/format.ts'
 import { copyText } from '../lib/clipboard.js'
 import { platformNow } from '../lib/platform-now.js'
-import { coachAvailable } from '../lib/coach.js'
 import { healthStatus, loadHealth, onHealthChange, disableHealth, disableRead } from '../lib/health-sync.js'
 import { directory, cardState, CARD, PILL, WORKS_WITH, WEBHOOK_EVENTS, webhookUrlProblem, normalizeWebhookUrl } from '../lib/integrations.js'
 import { importFromApp, importFromHevy, confirmSheet, menuSheet } from '../sheets.jsx'
@@ -25,15 +24,15 @@ import { calendarSheet } from '../components/CalendarFeed.jsx'
 import { useNutritionLink, nutritionSheet } from '../components/SisterApps.jsx'
 import { getCalendar } from '../lib/api-tokens.js'
 
-/* Settings → Integrations (v1.4.4): one directory of what openGym can talk to, grouped, each card
+/* Settings → Integrations (v1.4.4): one directory of what CleanGym can talk to, grouped, each card
    with what it is, whether it is on, and the one thing to do next. The cards are thin on purpose:
    Apple Health and Health Connect keep their switches on their own page, the imports and the CSV
    export open the sheets Data & backup has always opened, the Coach its own setup. Only the
    webhooks are new, and they live on the server (api/integrations). lib/integrations.js decides
    which card shows where; this file only draws them. */
 
-export const MCP_DOCS = 'https://github.com/DuarteSantos8/openGym/blob/main/mcp/README.md'
-export const INTEGRATIONS_DOCS = 'https://github.com/DuarteSantos8/openGym/blob/main/docs/INTEGRATIONS.md'
+export const MCP_DOCS = 'https://github.com/LuskasCarneiro/CleanGym/blob/main/mcp/README.md'
+export const INTEGRATIONS_DOCS = 'https://github.com/LuskasCarneiro/CleanGym/blob/main/docs/INTEGRATIONS.md'
 
 const sheet = render => useUI.getState().openSheet(render)
 const nameOf = card => (card.translate ? t(card.name) : card.name)
@@ -135,7 +134,7 @@ export default function IntegrationsPage({ android = false, ios = false }) {
     offline: offlineBuild(), webdav, tokens, calendar, nutrition,
     mobile: MOBILE, platform, user, demo: DEMO, admin: !!user?.admin, health, server: server.data, offered,
     mod: id => isOn(S, id),
-    coach: coachAvailable(config, user, { demo: DEMO }), coachMode: coachLocal?.mode === 'server' || coachLocal?.mode === 'byok' ? coachLocal.mode : null,
+    coach: false, coachMode: null,
   }
   const dir = directory(ctx)
 
@@ -153,29 +152,29 @@ export default function IntegrationsPage({ android = false, ios = false }) {
     const { action, status } = card.state
     switch (card.id) {
       case 'apple-health': case 'health-connect':
-        if (status === 'device') return infoSheet(card, t('This one lives in the openGym phone app: Apple Health on iPhone, Health Connect on Android.'))
+        if (status === 'device') return infoSheet(card, t('This one lives in the CleanGym phone app: Apple Health on iPhone, Health Connect on Android.'))
         return nav('/settings/' + card.id)
       case 'hevy': return importFromHevy()
       case 'files': return fileRef.current?.click()
       case 'csv': return csvExportSheet()
       case 'webhook':
-        if (status === 'server') return infoSheet(card, t('Webhooks are sent by your own openGym server, so they need one. Connect this device to it in Account.'))
+        if (status === 'server') return infoSheet(card, t('Webhooks are sent by your own CleanGym server, so they need one. Connect this device to it in Account.'))
         if (action === 'open') return infoSheet(card, t('Webhooks are off on this server. Add INTEGRATIONS=webhook to its .env and restart it.'), INTEGRATIONS_DOCS)
         if (action === 'connect') return addWebhookSheet(webhookCtx)
         return webhookListSheet(webhookCtx)
       case 'strava':
-        if (status === 'server') return infoSheet(card, t('Strava uploads come from your own openGym server, so they need one. Connect this device to it in Account.'))
+        if (status === 'server') return infoSheet(card, t('Strava uploads come from your own CleanGym server, so they need one. Connect this device to it in Account.'))
         if (action === 'open') return infoSheet(card, t('Strava is off on this server. Register a Strava API app, then add strava to INTEGRATIONS and its STRAVA_CLIENT_ID and STRAVA_CLIENT_SECRET to the .env, and restart.'), INTEGRATIONS_DOCS + '#strava')
         if (action === 'connect') return startStrava(card)
         return stravaSheet((server.data?.connections || []).find(c => c.provider === 'strava'), webhookCtx)
       case 'webdav': return webdavSheet()
       case 'calendar':
-        if (status === 'server') return infoSheet(card, t('The calendar link is served by your own openGym server, so it needs one. Connect this device to it in Account.'))
+        if (status === 'server') return infoSheet(card, t('The calendar link is served by your own CleanGym server, so it needs one. Connect this device to it in Account.'))
         return calendarSheet(setCalendarState)
-      case 'coach': return nav(MOBILE ? '/coach/setup' : '/coach')
+      case 'coach': return null
       case 'opennutrition': return nutritionSheet()
       case 'mcp':
-        if (status === 'server') return infoSheet(card, t('The MCP server runs next to your own openGym server and reads your data there.'), MCP_DOCS)
+        if (status === 'server') return infoSheet(card, t('The MCP server runs next to your own CleanGym server and reads your data there.'), MCP_DOCS)
         // A server with scoped tokens: the token page, where the address and the keys are.
         if (tokens) return nav('/settings/api-tokens')
         return window.open(MCP_DOCS, '_blank', 'noopener')
@@ -221,7 +220,7 @@ function disconnectHealth(card, toast) {
   const where = card.name
   menuSheet({
     title: t('Disconnect {0}?', where),
-    subtitle: t('openGym stops writing and reading. What it already wrote can stay there as your data, or go.'),
+    subtitle: t('CleanGym stops writing and reading. What it already wrote can stay there as your data, or go.'),
     items: [
       { icon: 'check', label: t('Stop, keep what it wrote'), onClick: () => offAll(false, toast) },
       { icon: 'trash', label: t('Stop and remove what it wrote'), danger: true, onClick: () => offAll(true, toast) },
@@ -241,8 +240,8 @@ async function offAll(removeWritten, toast) {
 function WorksWith({ platform, nav }) {
   const store = platform === 'ios' ? 'Apple Health' : platform === 'android' ? 'Health Connect' : null
   return <Section title={t('Works with')} footer={store
-    ? t('No extra connection needed: they write to {0}, and openGym reads from there.', store)
-    : t('No extra connection needed: they write to Apple Health or Health Connect, and the openGym phone app reads from there.')}>
+    ? t('No extra connection needed: they write to {0}, and CleanGym reads from there.', store)
+    : t('No extra connection needed: they write to Apple Health or Health Connect, and the CleanGym phone app reads from there.')}>
     <div className="intg-chips">
       {WORKS_WITH.map(w => <button key={w.name} className="btn xs intg-chip" onClick={() => worksWithSheet(w, platform, nav)}>
         <Icon name={w.glyph} /><span translate="no">{w.name}</span>
@@ -261,17 +260,17 @@ function worksWithSheet(w, platform, nav) {
   const store = platform === 'ios' ? 'apple-health' : platform === 'android' ? 'health-connect' : null
   sheet(close => <>
     <SheetHead icon={w.glyph} title={w.name} />
-    <p className="intg-lead">{t('{0} has no direct line to openGym, and it does not need one.', w.name)}</p>
+    <p className="intg-lead">{t('{0} has no direct line to CleanGym, and it does not need one.', w.name)}</p>
     {/* Three facts, not three settings: plain rows, no tinted tile on each (Integrations pass, I6). */}
     <Section className="intg-facts">
       <Row title={t('How it gets here')}
-        subtitle={t('{0} saves to Apple Health on iPhone or Health Connect on Android. openGym reads from there.', w.name)} />
-      <Row title={t('What openGym reads')} subtitle={t(READS[w.reads])} />
-      <Row title={t('What it does not do')} subtitle={t('Workouts logged in openGym go to the health store, not back into {0} itself.', w.name)} />
+        subtitle={t('{0} saves to Apple Health on iPhone or Health Connect on Android. CleanGym reads from there.', w.name)} />
+      <Row title={t('What CleanGym reads')} subtitle={t(READS[w.reads])} />
+      <Row title={t('What it does not do')} subtitle={t('Workouts logged in CleanGym go to the health store, not back into {0} itself.', w.name)} />
     </Section>
     {store
       ? <Button variant="primary" onClick={() => { close(); nav('/settings/' + store) }}>{t('Set up {0}', CARD[store].name)}</Button>
-      : <p className="intg-note">{t('Install the openGym app on your phone to use this.')}</p>}
+      : <p className="intg-note">{t('Install the CleanGym app on your phone to use this.')}</p>}
   </>)
 }
 
@@ -304,7 +303,7 @@ function detailSheet(card, { act, health, onDisconnect, retry }) {
       </Section>
       {health && <Section>
         <Row icon="clock" iconTint="var(--blue)" title={t('Last sync')} value={health.at ? fmtAgo(health.at) : t('Not yet')} />
-        {trouble && <Row icon="warning" iconTint="var(--orange)" title={t('Permission withdrawn')} subtitle={t('openGym can no longer reach it.')}>
+        {trouble && <Row icon="warning" iconTint="var(--orange)" title={t('Permission withdrawn')} subtitle={t('CleanGym can no longer reach it.')}>
           <button className="btn xs tinted" onClick={go(retry)}>{t('Retry')}</button>
         </Row>}
       </Section>}
@@ -506,7 +505,7 @@ const STRAVA_ERRORS = {
 // The sign-in is a trip to Strava and back to this server's address, so it starts from a browser
 // that has the server's session. The phone apps upload through the same connection afterwards.
 function startStrava(card) {
-  if (MOBILE) return infoSheet(card, t('Connect Strava once from openGym in a browser, signed in to your server. Your workouts then go up from the server, whichever device you log them on.'), INTEGRATIONS_DOCS + '#strava')
+  if (MOBILE) return infoSheet(card, t('Connect Strava once from CleanGym in a browser, signed in to your server. Your workouts then go up from the server, whichever device you log them on.'), INTEGRATIONS_DOCS + '#strava')
   window.location.assign(appBase().replace(/\/$/, '') + '/api/integrations/oauth/start?provider=strava')
 }
 

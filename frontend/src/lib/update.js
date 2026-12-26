@@ -15,7 +15,7 @@ import { APK_VARIANTS, APK_VARIANT } from './apk-variant.js'
 
 // Which repository's releases update this build: openGym's own, unless the build names another —
 // a fork passes VITE_UPDATE_REPO=someone/openGym so its phones update from its own releases.
-export const updateRepo = (env = import.meta.env || {}) => env.VITE_UPDATE_REPO || 'DuarteSantos8/openGym'
+export const updateRepo = (env = import.meta.env || {}) => env.VITE_UPDATE_REPO || 'LuskasCarneiro/CleanGym'
 const REPO = updateRepo()
 const LATEST_URL = `https://api.github.com/repos/${REPO}/releases/latest`
 export const RELEASES_PAGE = `https://github.com/${REPO}/releases/latest`
@@ -176,7 +176,7 @@ export async function sha256(buffer) {
 const UPDATE_FILE = 'opengym-update.apk'
 
 /**
- * Resolves once openGym is the app in front. The package installer is an activity, and Android
+ * Resolves once CleanGym is the app in front. The package installer is an activity, and Android
  * (10 and later) does not let an app start one from the background: it refuses without a word.
  * The APK is 300 to 760 MB, plenty of time to switch to another app while it comes down, and then
  * the download finished, the installer never opened and the progress sheet just closed. So the

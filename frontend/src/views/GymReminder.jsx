@@ -33,8 +33,8 @@ export const TYPE_PAUSE_MS = 350
 const explainAlways = () => new Promise(resolve => confirmSheet({
   title: ios() ? t('Allow location “Always”?') : t('Allow location “All the time”?'),
   message: <>
-    <p>{t('To notice that you walked into your gym while openGym is closed, the phone needs to let it see your location in the background.')}</p>
-    <p style={{ marginTop: 8 }}>{t('The phone itself watches the gyms you added and only wakes openGym when you arrive. No tracking in between, and your locations never leave this phone.')}</p>
+    <p>{t('To notice that you walked into your gym while CleanGym is closed, the phone needs to let it see your location in the background.')}</p>
+    <p style={{ marginTop: 8 }}>{t('The phone itself watches the gyms you added and only wakes CleanGym when you arrive. No tracking in between, and your locations never leave this phone.')}</p>
     {!ios() && <p style={{ marginTop: 8 }}>{t('On the next screen, pick “Allow all the time”.')}</p>}
   </>,
   // One button that always leads to the phone's own dialog, where the no belongs (App Review
@@ -106,13 +106,13 @@ export default function GymReminderPage() {
         if (p?.location !== 'granted') { setPerm(p); toast(noLocation()); return }
         p = await askBackgroundLocation()
         setPerm(p)
-        if (p?.background !== 'granted') { toast(t('Without background location the phone can’t spot your gym while openGym is closed.')); return }
+        if (p?.background !== 'granted') { toast(t('Without background location the phone can’t spot your gym while CleanGym is closed.')); return }
       }
       try {
         const { LocalNotifications } = await import('@capacitor/local-notifications')
         let n = await LocalNotifications.checkPermissions()
         if (n.display !== 'granted') n = await LocalNotifications.requestPermissions()
-        if (n.display !== 'granted') toast(t('Notifications are off for openGym, so the reminder has nowhere to show up.'))
+        if (n.display !== 'granted') toast(t('Notifications are off for CleanGym, so the reminder has nowhere to show up.'))
       } catch { /* no plugin: the native side posts anyway where it may */ }
       await save({ ...config, on: true })
     } finally { setBusy(false) }
@@ -127,7 +127,7 @@ export default function GymReminderPage() {
   const setWin = patch => save({ ...config, window: { ...(win || DEFAULT_WINDOW), ...patch } })
 
   return <>
-    <Section footer={t('Walk into one of your gyms and openGym nudges you to hit Start. Once a day at most, and never when you already trained. Your gyms stay on this phone.')}>
+    <Section footer={t('Walk into one of your gyms and CleanGym nudges you to hit Start. Once a day at most, and never when you already trained. Your gyms stay on this phone.')}>
       <Row icon="mapPin" iconTint="var(--green)" title={t('Gym reminder')}>
         <Switch checked={config.on} disabled={busy} onChange={toggle} aria-label={t('Gym reminder')} />
       </Row>
@@ -160,7 +160,7 @@ export default function GymReminderPage() {
     </Section>}
     {perm?.quick && perm.background === 'granted' && <Section footer={perm.quick === 'granted'
       ? t('Near a gym, the phone takes a short GPS look (a few minutes at most) so the nudge comes at the door.')
-      : t('Android can take up to half an hour to notice you walked in. Set openGym’s battery use to Unrestricted and the phone takes a short GPS look when you get near a gym, so the nudge comes at the door.')}>
+      : t('Android can take up to half an hour to notice you walked in. Set CleanGym’s battery use to Unrestricted and the phone takes a short GPS look when you get near a gym, so the nudge comes at the door.')}>
       <Row icon="bolt" iconTint="var(--orange)" title={t('Quick arrival check')} value={perm.quick === 'granted' ? t('On') : t('Off')}
         accessory={perm.quick === 'granted' ? 'none' : 'chevron'}
         onClick={perm.quick === 'granted' ? undefined : () => openAppSettings()} />
@@ -243,7 +243,7 @@ export function GymFindPage({ find = findPlaces }) {
 
   // openGym Offline (lib/build-caps.js): no search and no map to ask, but the phone's GPS works fine.
   if (offline) return <>
-    <p className="gym-find-note">{t('No map search in openGym Offline. Stand in your gym, tap Current location, done.')}</p>
+    <p className="gym-find-note">{t('No map search in CleanGym Offline. Stand in your gym, tap Current location, done.')}</p>
     <Section>
       <Row icon="location" iconTint="var(--blue)" className="gym-here" title={t('Current location')}
         subtitle={locating ? t('Finding you…') : null} onClick={here} />
@@ -369,7 +369,7 @@ export function GymEditPage() {
     </Section>
     {/* Which equipment profile this place means (#808): arriving, a check-in sticker or a workout
         started here makes it the active gym, with a toast. "Don't switch" leaves this place out. */}
-    {gymsOf(S).length > 0 && <Section footer={t('Arrive here, tap a check-in sticker or start a workout here, and openGym uses this gym’s plates, dumbbells and bars.')}>
+    {gymsOf(S).length > 0 && <Section footer={t('Arrive here, tap a check-in sticker or start a workout here, and CleanGym uses this gym’s plates, dumbbells and bars.')}>
       <SelectRow icon="house" iconTint="var(--blue)" title={t('Equipment here')} value={gymsOf(S).some(p => p.id === gym.equip) ? gym.equip : ''}
         onChange={v => set({ equip: v || '' })}
         options={[{ value: '', label: t('Don’t switch') }, ...gymsOf(S).map(p => ({ value: p.id, label: gymLabel(p) }))]} />
