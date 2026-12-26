@@ -24,42 +24,12 @@
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize"
             android:exported="true">
-            <!-- openGym's own NFC stickers (NfcTagsPlugin, lib/nfc-tags.js): a tap opens the app,
-                 closed or not. Only links on our own stickers, nothing else NFC. -->
-            <intent-filter>
-                <action android:name="android.nfc.action.NDEF_DISCOVERED" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:scheme="https" android:host="opengym.ch" android:pathPrefix="/nfc" />
-            </intent-filter>
-            <!-- A friend's routine link, https://opengym.ch/r#<routine> (components/RoutineShare.jsx):
-                 straight into the app instead of the page. Verified once opengym.ch serves
-                 /.well-known/assetlinks.json for this app; until then Android may ask which app. -->
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="opengym.ch" android:path="/r" />
-                <data android:scheme="https" android:host="opengym.ch" android:path="/r/" />
-            </intent-filter>
-            <!-- A whole routine from the library, https://opengym.ch/routines/<slug>/ (lib/library-link.js):
-                 the app fetches its plan file and shows the import sheet. The glob's ".*" stops at the
-                 next "/", so this is exactly one path segment plus the slash: never the list itself
-                 (/routines/) or a file under it (/routines/plans/x.json, /routines/media/x.webp).
-                 An intent filter has no "except", so /routines/submit/ still lands here; the app sends
-                 it on to /routines/submit/index.html, which no filter claims, in the browser. -->
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="opengym.ch" android:pathPattern="/routines/.*/" />
-            </intent-filter>
-            <!-- opengym://nfc?... from opengym.ch/nfc, the page a sticker opens in a browser, and
-                 opengym://r#<routine> from opengym.ch/r. -->
+            <!-- Custom URL scheme for CleanGym links (routine share, NFC tags). -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="opengym" />
+                <data android:scheme="cleangym" />
             </intent-filter>
         </activity>
 
@@ -171,34 +141,6 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_violet"
             android:roundIcon="@mipmap/ic_launcher_violet_round"
-            android:label="@string/title_activity_main"
-            android:targetActivity=".MainActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".IconHalloween"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/ic_launcher_halloween"
-            android:roundIcon="@mipmap/ic_launcher_halloween_round"
-            android:label="@string/title_activity_main"
-            android:targetActivity=".MainActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity-alias>
-        <activity-alias
-            android:name=".IconChristmas"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/ic_launcher_christmas"
-            android:roundIcon="@mipmap/ic_launcher_christmas_round"
             android:label="@string/title_activity_main"
             android:targetActivity=".MainActivity">
             <intent-filter>
